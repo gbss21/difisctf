@@ -68,6 +68,7 @@ th{font-size:13px;color:var(--muted);font-weight:600}
 ul.rules{margin:8px 0 0;padding-left:0;list-style:none}ul.rules li{margin-bottom:8px;padding-left:2px}
 .ctf{font-size:14px}.ctf b{white-space:nowrap}
 .notes{columns:2 320px;column-gap:28px}.notes p{break-inside:avoid;margin:0 0 12px}
+.lotebox{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
 .empty{color:var(--muted);padding:30px 0;text-align:center}
 .princ td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 #out{display:none}
@@ -96,7 +97,7 @@ ul.rules{margin:8px 0 0;padding-left:0;list-style:none}ul.rules li{margin-bottom
     </div>
   </details>
   <div id="status" role="status" aria-live="polite"></div>
-  <p style="margin:10px 0 0;font-size:13px;color:#9fb0dd">Versão 4 – base de normas: anexos oficiais (manual IBRAM SEI 129318943) · 30/11/2026</p>
+  <p style="margin:10px 0 0;font-size:13px;color:#9fb0dd">Versão 5 · 30/11/2026</p>
 </div></header>
 
 <main class="band"><div class="wrap">
@@ -121,7 +122,7 @@ ul.rules{margin:8px 0 0;padding-left:0;list-style:none}ul.rules li{margin-bottom
       <p><b>LAC.</b> Só cabe se o empreendimento não estiver em APP, UC, área com declividade entre 25° e 45° ou área contaminada (art. 2º da Res. 02/2023).</p>
       <p><b>CTF/APP é independente do licenciamento.</b> Quem exerce atividade do Anexo I da IN IBAMA 13/2021 (Anexo VIII da Lei 6.938/81) deve se inscrever no CTF/APP e pode dever TCFA (no DF, GRU única com a TCFA-DF), mesmo que dispensado de licença. Os códigos aqui são candidatos: confirme na Ficha Técnica de Enquadramento (FTE) de cada código.</p>
       <p><b>Comércio e serviços.</b> Comércio varejista e atacadista só é tratado como licenciável quando consta expressamente numa norma: LAC do DF (postos, atacado de químicos), CONAMA 273/2000 (postos) ou o grupo “Transporte, terminais e depósitos” da CONAMA 237 (depósitos de produtos perigosos, marcados como condicionais). Ter código no CTF/APP não torna a atividade licenciável.</p>
-      <p><b>Coordenadas.</b> Obtidas por geocodificação do CEP/endereço; no DF muitos CEPs são de quadra ou genéricos, então a precisão indicada pode ser de rua, bairro ou cidade. Use como referência, não como coordenada de projeto.</p>
+      <p><b>Coordenadas.</b> No DF, o sistema procura primeiro o endereço do cartão CNPJ na camada “Lotes Registrados” da IDE/DF e devolve o centro do lote oficial, com o desenho do lote no mapa. Se o lote não for encontrado, usa o centro dos lotes do mesmo conjunto/quadra ou do mesmo CEP e, por fim, a geocodificação do CEP. A precisão obtida aparece junto da coordenada.</p>
       <p><b>Lei Geral do Licenciamento (Lei 15.190/2025).</b> As modalidades LAC e LAU agora também têm base em lei federal; as listas do DF continuam sendo a referência para o enquadramento local.</p>
     </div></section>
   </div>
@@ -715,6 +716,84 @@ function analyze(code){
   if(notes.length)detail+=" "+notes.join(" ");
   return{c,fmt:fmtCnae(c),inst,ctf,c237,level,label,detail}
 }
+// ---------- Endereço × camada "Lotes Registrados" (IDE/DF, MapServer Publico/IDEDF/11) ----------
+const IDE_URL="https://www.geoservicos.ide.df.gov.br/arcgis/rest/services/Publico/IDEDF/MapServer/11/query";
+const ABREV=[[/\b(QUADRA|QDR|QD|QUAD)\b/g,"Q"],[/\b(CONJUNTO|CONJ|CJTO|CNJ)\b/g,"CJ"],[/\b(LOTE|LOT|LTE)\b/g,"LT"],[/\b(BLOCO|BLC)\b/g,"BL"],[/\b(LOJA)\b/g,"LJ"],[/\b(CASA)\b/g,"CS"],[/\b(TRECHO|TR)\b/g,"TRECHO"],[/\b(PROJECAO|PROJ)\b/g,"PJ"],[/\b(MODULO|MOD)\b/g,"MOD"],[/\b(AREA ESPECIAL|AE)\b/g,"AE"],[/\b(CONDOMINIO|COND)\b/g,"COND"]];
+const CORTE=/\b(SALA|SALAS|SL|ANDAR|PAVIMENTO|PAV|APTO|APARTAMENTO|AP|APT|EDIFICIO|EDIF|ED|TERREO|SUBSOLO|BOX|KM)\b.*$/;
+const MARCAS=["Q","CJ","LT","BL","LJ","CS","TRECHO","PJ","MOD","AE","RUA","CH","CHACARA","GLEBA","NUCLEO","COND","ETAPA","PRACA","SQ"];
+function normEnd(s){
+  s=String(s||"").toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  s=s.replace(/\bN[º°O]\.?\s*/g," ").replace(/\bS\/N\b|\bSN\b/g," ").replace(/[.,;:()\-–]/g," ").replace(/\bN\b/g," ");
+  for(const[r,t]of ABREV)s=s.replace(r,t);
+  s=s.replace(CORTE,"");
+  s=s.replace(/\bQ ([A-Z]{2,})\b/g,(m,a)=>MARCAS.includes(a)?m:a).replace(/\b0+(\d)/g,"$1");
+  s=s.replace(/\b([A-Z]{1,4})(\d{1,4}[A-Z]?)\b/g,(m,a,b)=>MARCAS.includes(a)||/^(Q|QI|QL|QS|QR|QE|QN|QC|QNM|QNN|QNL|QNP|QNO|QNQ|QNR|SQN|SQS|CLN|CLS|SHIN|SHIS)$/.test(a)?a+" "+b:m);
+  return s.replace(/\s+/g," ").trim();
+}
+// monta o texto do endereço a partir do cartão (logradouro + número + complemento)
+function enderecoCartao(end){
+  const log=normEnd(end.log),num=normEnd(end.num),comp=normEnd(end.comp);
+  let s=log;
+  if(num&&num!=="0"){if(/\b(LT|CS|LJ|BL|CJ|Q|PJ|MOD|TRECHO|RUA)$/.test(log))s+=" "+num;else if(!/\bLT\b/.test(log)&&/^\d+[A-Z]?$/.test(num))s+=" LT "+num;else s+=" "+num}
+  if(comp)s+=" "+comp;
+  return s.replace(/\s+/g," ").trim();
+}
+// separa em cabeça (setor/quadra livre) e pares marcador+valor
+function parseEnd(s){
+  const t=s.split(" ").filter(Boolean),pares=[],cab=[];let i=0;
+  while(i<t.length&&!MARCAS.includes(t[i])){cab.push(t[i]);i++}
+  for(;i<t.length;i++){if(MARCAS.includes(t[i])&&t[i+1]&&!MARCAS.includes(t[i+1])){pares.push([t[i],t[i+1]]);i++}else if(!MARCAS.includes(t[i]))cab.push(t[i])}
+  return{cab,pares};
+}
+// expande lotes do tipo "LT 50 A LT 57", "LT 47/48", "LT 2/4/7/19"
+function lotesDe(s){
+  const out=new Set();s=" "+s+" ";
+  let m;const rg=/\bLT (\d+)[A-Z]? A LT (\d+)/g;while(m=rg.exec(s)){const a=+m[1],b=+m[2];if(b>=a&&b-a<200)for(let k=a;k<=b;k++)out.add(String(k))}
+  const rl=/\bLT ([0-9A-Z]+(?:\/[0-9A-Z]+)*)/g;while(m=rl.exec(s))m[1].split("/").forEach(v=>{out.add(v);out.add(v.replace(/[A-Z]+$/,""))});
+  return out;
+}
+function temPar(s,[k,v]){if(k==="LT")return lotesDe(s).has(v)||lotesDe(s).has(v.replace(/[A-Z]+$/,""));return new RegExp("\\b"+k+" "+v+"\\b").test(s)}
+// pontua um lote candidato contra o endereço do cartão
+function pontua(alvo,f){
+  const textos=[f.pu_end_cart,f.pu_end_usual,[f.qd_setor,f.qd_quadra,f.qd_conjunto,f.qd_lote].filter(Boolean).join(" ")].map(normEnd);
+  let best={pts:0,lote:false,todos:false,base:""};
+  for(const s of textos){
+    const st=" "+s+" ";let pts=0,ok=0;
+    for(const c of alvo.cab)if(st.includes(" "+c+" "))pts+=1;
+    for(const p of alvo.pares)if(temPar(s,p)){pts+=p[0]==="LT"?3:2;ok++}
+    const lote=alvo.pares.some(p=>p[0]==="LT")?alvo.pares.filter(p=>p[0]==="LT").every(p=>temPar(s,p)):false;
+    const todos=ok===alvo.pares.length&&alvo.cab.every(c=>st.includes(" "+c+" "));
+    const lt=alvo.pares.find(p=>p[0]==="LT");if(lt&&normEnd(f.qd_lote||"")==="LT "+lt[1])pts+=1;
+    if(pts>best.pts||(pts===best.pts&&todos&&!best.todos))best={pts,lote,todos,base:s};
+  }
+  return best;
+}
+// cláusulas WHERE (do mais específico ao mais amplo)
+function whereIDE(alvo,cep){
+  const q=v=>v.replace(/'/g,"''");
+  const like=frag=>`(pu_end_usual LIKE '%${q(frag)}%' OR pu_end_cart LIKE '%${q(frag)}%')`;
+  const cab=alvo.cab.join(" ");const semLote=alvo.pares.filter(p=>p[0]!=="LT");const lote=alvo.pares.find(p=>p[0]==="LT");
+  const W=[];
+  const base=[cab?like(cab):null,...semLote.map(p=>like(p.join(" ")))].filter(Boolean);
+  if(lote&&base.length)W.push({nivel:"lote",w:[...base,like("LT "+lote[1])].join(" AND ")});
+  if(base.length)W.push({nivel:semLote.length?"quadra/conjunto":"setor/quadra",w:base.join(" AND ")});
+  if(cep&&cep.length===8){W.push({nivel:"cep",w:`pu_cep = '${cep}'`});W.push({nivel:"cep5",w:`pu_cep LIKE '${cep.slice(0,5)}%'`,fraco:true})}
+  return W;
+}
+// SIRGAS 2000 / UTM 23S (EPSG:31983) → lat/lon
+function utmInv(E,N,zone=23,sul=true){
+  const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+  const x=E-5e5,y=sul?N-1e7:N,M=y/k0,mu=M/(a*(1-e2/4-3*e2**2/64-5*e2**3/256));
+  const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1**2/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+  const N1=a/Math.sqrt(1-e2*Math.sin(p1)**2),T1=Math.tan(p1)**2,C1=ep2*Math.cos(p1)**2,R1=a*(1-e2)/(1-e2*Math.sin(p1)**2)**1.5,D=x/(N1*k0);
+  const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+  const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);
+  return{lat:lat*180/Math.PI,lon:((zone-1)*6-180+3)+lon*180/Math.PI};
+}
+function utmFwd23(lat,lon){const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),l0=-45*Math.PI/180,p=lat*Math.PI/180,l=lon*Math.PI/180;
+  const N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,A=Math.cos(p)*(l-l0);
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+  return[k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+5e5,k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720))+1e7]}
 function validaCNPJ(v){
   const s=String(v).toUpperCase().replace(/[^0-9A-Z]/g,"");if(s.length!==14||!/^\d{2}$/.test(s.slice(12))||/^(\d)\1{13}$/.test(s))return null;
   const val=ch=>ch.charCodeAt(0)-48;
@@ -768,6 +847,31 @@ async function geocode(end){
   try{if(city){const r=await nomi("q="+encodeURIComponent(city+", "+uf));if(r)return out(r.lat,r.lon,"OpenStreetMap/Nominatim (município)","município")}}catch(e){}
   return null
 }
+const IDE_CAMPOS="objectid,pu_end_cart,pu_end_usual,pu_cep,pu_ciu,pu_ra,qd_setor,qd_quadra,qd_conjunto,qd_lote,x,y,pn_uos_par,pn_uso,pn_norma_vg";
+async function arcQuery(p){const url=IDE_URL+"?"+new URLSearchParams({...p,f:"json"}).toString();let d;
+  try{d=await getJSON(url,15000)}catch(e){d=await jsonp(url,20000)}
+  if(d&&d.error)throw new Error(d.error.message||"erro ArcGIS");return d}
+async function geoIDE(end){
+  const cep=String(end.cep||"").replace(/\D/g,"");
+  if(!(end.uf==="DF"||(!end.uf&&/^7[0-3]/.test(cep))))return null;
+  const texto=enderecoCartao(end),alvo=parseEnd(texto);
+  const W=whereIDE(alvo,cep);
+  for(const w of W){
+    status("Procurando o lote na camada Lotes Registrados (IDE/DF)…");
+    let d;try{d=await arcQuery({where:w.w,outFields:IDE_CAMPOS,returnGeometry:"false",resultRecordCount:"1000"})}catch(e){console.warn("IDE/DF",e);return null}
+    const fs=(d.features||[]).map(f=>f.attributes).filter(a=>a&&a.x&&a.y);if(!fs.length)continue;
+    const sc=fs.map(f=>({f,...pontua(alvo,f)})).sort((a,b)=>b.pts-a.pts);const b=sc[0];
+    if(alvo.pares.some(p=>p[0]==="LT")&&b.lote&&(b.todos||w.nivel==="lote")){const ll=utmInv(b.f.x,b.f.y);return{lat:ll.lat,lon:ll.lon,metodo:"IDE/DF – camada Lotes Registrados",precisao:b.todos?"lote registrado":"lote registrado (correspondência parcial)",lote:b.f,texto}}
+    if(w.nivel==="lote")continue;
+    let grupo=fs;if(w.nivel!=="cep"&&w.nivel!=="cep5"){const g2=sc.filter(x=>x.pts>=sc[0].pts-0).map(x=>x.f);if(g2.length)grupo=g2}
+    if(w.fraco&&grupo.length>300)continue;
+    const mx=grupo.reduce((s,f)=>s+f.x,0)/grupo.length,my=grupo.reduce((s,f)=>s+f.y,0)/grupo.length,ll=utmInv(mx,my);
+    const nome={"quadra/conjunto":"quadra/conjunto","setor/quadra":"setor/quadra",cep:"CEP",cep5:"faixa de CEP"}[w.nivel];
+    return{lat:ll.lat,lon:ll.lon,metodo:"IDE/DF – camada Lotes Registrados",precisao:`${nome} (centro de ${grupo.length} lote${grupo.length>1?"s":""} registrado${grupo.length>1?"s":""})`,texto,n:grupo.length};
+  }
+  return null;
+}
+async function poligonoIDE(oid){try{const d=await arcQuery({objectIds:String(oid),returnGeometry:"true",outSR:"4326",outFields:"objectid"});return d.features?.[0]?.geometry?.rings||null}catch(e){return null}}
 function dms(v,pos,neg){const s=v<0?neg:pos;v=Math.abs(v);const d=Math.floor(v),mf=(v-d)*60,m=Math.floor(mf),se=((mf-m)*60).toFixed(1);return`${d}°${String(m).padStart(2,"0")}′${se.padStart(4,"0")}″ ${s}`}
 function utm(lat,lon){const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2);const zone=Math.floor((lon+180)/6)+1;const l0=((zone-1)*6-180+3)*Math.PI/180;const p=lat*Math.PI/180,l=lon*Math.PI/180;
   const N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,A=Math.cos(p)*(l-l0);
@@ -779,12 +883,12 @@ function renderGeo(g,end){
   $("map").parentElement.style.display=g?"":"none";
   if(!g){$("geo").innerHTML='<p class="small">Não foi possível geocodificar o CEP/endereço.</p>';return}
   const lat=g.lat.toFixed(6),lon=g.lon.toFixed(6);
-  $("geo").innerHTML=`<div class="coord">${lat}, ${lon}</div><p class="small" style="margin:.3em 0 0">${esc(dms(g.lat,"N","S"))} · ${esc(dms(g.lon,"L","O"))}<br>UTM ${esc(utm(g.lat,g.lon))}<br>Precisão: ${esc(g.precisao)} · Fonte: ${esc(g.metodo)}</p>
-  <div class="links"><a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}" target="_blank" rel="noopener">OpenStreetMap</a><a href="https://onda.ibram.df.gov.br/" target="_blank" rel="noopener">Geoportal IBRAM (ONDA)</a><button type="button" id="cpc">Copiar coordenada</button></div>`;
+  $("geo").innerHTML=`<div class="coord">${lat}, ${lon}</div><p class="small" style="margin:.3em 0 0">${esc(dms(g.lat,"N","S"))} · ${esc(dms(g.lon,"L","O"))}<br>UTM ${g.lote?`23S · E ${g.lote.x.toFixed(2)} · N ${g.lote.y.toFixed(2)} (SIRGAS 2000 / EPSG 31983)`:(g.lon>-48.6&&g.lon<-47&&g.lat>-16.2&&g.lat<-15.4)?(([E,N])=>`23S · E ${E.toFixed(0)} · N ${N.toFixed(0)} (SIRGAS 2000 / EPSG 31983)`)(utmFwd23(g.lat,g.lon)):esc(utm(g.lat,g.lon))}<br>Precisão: ${esc(g.precisao)} · Fonte: ${esc(g.metodo)}</p>${g.lote?`<div class="lotebox"><b>Lote encontrado:</b> ${esc(g.lote.pu_end_cart||"")}${g.lote.pu_end_usual&&g.lote.pu_end_usual!==g.lote.pu_end_cart?` <span class="small">(end. usual: ${esc(g.lote.pu_end_usual)})</span>`:""}<div class="small">${[g.lote.pu_ciu?"CIU "+esc(g.lote.pu_ciu):"",g.lote.pu_cep?"CEP "+esc(g.lote.pu_cep):"",g.lote.pn_uos_par||g.lote.pn_uso?"UOS: "+esc(g.lote.pn_uos_par||g.lote.pn_uso):"",g.lote.pn_norma_vg?"Norma: "+esc(g.lote.pn_norma_vg):""].filter(Boolean).join(" · ")}</div><div class="small">Endereço buscado: ${esc(g.texto)}</div></div>`:(g.texto?`<p class="small">Endereço buscado na IDE/DF: ${esc(g.texto)} — lote exato não localizado.</p>`:"")}
+  <div class="links"><a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}" target="_blank" rel="noopener">OpenStreetMap</a><a href="https://www.ide.df.gov.br/geoportal/" target="_blank" rel="noopener">Geoportal IDE/DF</a><a href="https://onda.ibram.df.gov.br/" target="_blank" rel="noopener">Geoportal IBRAM (ONDA)</a><button type="button" id="cpc">Copiar coordenada</button></div>`;
   $("cpc").onclick=()=>copy(`${lat}, ${lon}`,"Coordenada copiada.");
   if(window.L){if(!map){map=L.map("map",{scrollWheelZoom:false});L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map)}
-    const z={logradouro:17,"centro do logradouro/CEP":17,"centro do CEP":16,CEP:16,bairro:14,"município":11}[g.precisao]||15;
-    map.setView([g.lat,g.lon],z);if(marker)marker.remove();marker=L.marker([g.lat,g.lon]).addTo(map).bindPopup(esc([end.log,end.num,end.bairro,end.mun].filter(Boolean).join(", ")));setTimeout(()=>map.invalidateSize(),50)}
+    const z=g.lote?18:/quadra|conjunto/.test(g.precisao)?17:{logradouro:17,"centro do logradouro/CEP":17,"centro do CEP":16,CEP:16,bairro:14,"município":11}[g.precisao]||16;
+    map.setView([g.lat,g.lon],z);if(marker)marker.remove();if(window._lotePoly){_lotePoly.remove();window._lotePoly=null}if(g.rings)window._lotePoly=L.polygon(g.rings.map(r=>r.map(([x,y])=>[y,x])),{color:"#e0115f",weight:2,fillOpacity:.15}).addTo(map);marker=L.marker([g.lat,g.lon]).addTo(map).bindPopup(esc([end.log,end.num,end.bairro,end.mun].filter(Boolean).join(", ")));setTimeout(()=>map.invalidateSize(),50)}
   else $("map").innerHTML='<p class="small" style="padding:16px">Mapa indisponível (sem acesso ao Leaflet).</p>';
 }
 
@@ -821,7 +925,7 @@ async function run(emp){
   $("placeholder").style.display="none";$("out").style.display="block";
   renderEmp(emp);renderRows(list);renderVerdict(list,emp);last={emp,list};
   $("geo").innerHTML='<p class="small">Localizando o CEP…</p>';
-  const g=emp.end&&(emp.end.cep||emp.end.mun)?await geocode(emp.end):null;last.geo=g;renderGeo(g,emp.end||{});
+  let g=null;if(emp.end&&(emp.end.cep||emp.end.log)){g=await geoIDE(emp.end);if(g&&g.lote)g.rings=await poligonoIDE(g.lote.objectid);if(!g)g=await geocode(emp.end);status("")}last.geo=g;renderGeo(g,emp.end||{});
 }
 $("f").addEventListener("submit",async ev=>{ev.preventDefault();const c=validaCNPJ($("cnpj").value);
   if(!c){status("CNPJ inválido: confira os 14 caracteres e os dígitos verificadores.");return}
