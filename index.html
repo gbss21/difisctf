@@ -65,7 +65,7 @@ th{font-size:13px;color:var(--muted);font-weight:600}
 .t-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .t-bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
 .t-info{background:color-mix(in srgb,var(--info) 16%,transparent);color:var(--info)}
-ul.rules{margin:6px 0 0;padding-left:18px}ul.rules li{margin-bottom:4px}
+ul.rules{margin:8px 0 0;padding-left:0;list-style:none}ul.rules li{margin-bottom:8px;padding-left:2px}
 .ctf{font-size:14px}.ctf b{white-space:nowrap}
 .notes{columns:2 320px;column-gap:28px}.notes p{break-inside:avoid;margin:0 0 12px}
 .empty{color:var(--muted);padding:30px 0;text-align:center}
@@ -115,10 +115,11 @@ ul.rules{margin:6px 0 0;padding-left:18px}ul.rules li{margin-bottom:4px}
     </section>
     <section class="card" style="margin-top:20px"><h2>Como ler este resultado</h2><div class="notes">
       <p><b>Triagem, não licença.</b> O enquadramento final é do Brasília Ambiental (IBRAM) e depende do porte real (área útil, produção), da localização (APP, Unidade de Conservação, ZEE-DF, área contaminada) e do processo produtivo — não só do CNAE.</p>
-      <p><b>Ordem de análise.</b> DLA (Res. CONAM/DF 10/2017) → LAC (Res. 02/2023) → LAU (Res. 03/2023) → LAS (Res. 01/2018, residual) → DCAA para atividades rurais (Res. 11/2017 e 02/2018). Fora dos anexos, vale a CONAMA 237/97: o órgão define o rito por Parecer Técnico.</p>
+      <p><b>Ordem de análise e porte.</b> Para cada CNAE o sistema mostra todos os instrumentos das normas do DF com o porte de cada um: DLA (Res. 10/2017) e DCAA (Res. 11/2017 e 02/2018) dispensam; LAS (Res. 01/2018), LAC (Res. 02/2023) e LAU (Res. 03/2023) licenciam. Em caso de sobreposição no mesmo porte, prevalecem LAU e LAC (art. 8º da Res. 03/2023 e art. 9º da Res. 02/2023). Portes não previstos seguem as normas vigentes (em regra o trifásico/bifásico), e atividades fora dos anexos seguem a CONAMA 237/97 com Parecer Técnico.</p>
       <p><b>Dispensa não é isenção total.</b> A DLA não dispensa outorga de água (ADASA), autorização de supressão de vegetação, PGRS e demais licenças (art. 5º da Res. 10/2017). Na DLA o órgão não emite declaração: a dispensa decorre da própria norma.</p>
       <p><b>LAC.</b> Só cabe se o empreendimento não estiver em APP, UC, área com declividade entre 25° e 45° ou área contaminada (art. 2º da Res. 02/2023).</p>
       <p><b>CTF/APP é independente do licenciamento.</b> Quem exerce atividade do Anexo I da IN IBAMA 13/2021 (Anexo VIII da Lei 6.938/81) deve se inscrever no CTF/APP e pode dever TCFA (no DF, GRU única com a TCFA-DF), mesmo que dispensado de licença. Os códigos aqui são candidatos: confirme na Ficha Técnica de Enquadramento (FTE) de cada código.</p>
+      <p><b>Comércio e serviços.</b> Comércio varejista e atacadista só é tratado como licenciável quando consta expressamente numa norma: LAC do DF (postos, atacado de químicos), CONAMA 273/2000 (postos) ou o grupo “Transporte, terminais e depósitos” da CONAMA 237 (depósitos de produtos perigosos, marcados como condicionais). Ter código no CTF/APP não torna a atividade licenciável.</p>
       <p><b>Coordenadas.</b> Obtidas por geocodificação do CEP/endereço; no DF muitos CEPs são de quadra ou genéricos, então a precisão indicada pode ser de rua, bairro ou cidade. Use como referência, não como coordenada de projeto.</p>
       <p><b>Lei Geral do Licenciamento (Lei 15.190/2025).</b> As modalidades LAC e LAU agora também têm base em lei federal; as listas do DF continuam sendo a referência para o enquadramento local.</p>
     </div></section>
@@ -136,7 +137,7 @@ const DLA=[
 [5,"Pontos de coleta e transbordo cobertos, piso impermeável, pós-consumo sem descaracterização","Qualquer",["3811","4687"]],
 [6,"Reciclagem de vidro, plástico e pneus (tratamento primário)","Área útil ≤ 5.000 m²",["3832","3839"]],
 [7,"Reciclagem de aparas, papel e papelão (tratamento primário)","Área útil ≤ 5.000 m²",["3839"]],
-[8,"Compostagem de resíduos em área rural","Conforme área útil",["3821"]],
+[8,"Compostagem de resíduos em área rural","Área útil ≤ 10.000 m²",["3821"]],
 [9,"Bares, padarias, açougues, restaurantes e casas noturnas","Qualquer",["5611","5612","5620","4721102","4721103","4722901","1091102","9329801"]],
 [10,"Comércio, manutenção e reparo de veículos, oficinas e lubrificação, com drenagem oleosa","Qualquer",["4511","4512","4520","4530","4541","4542","4543"]],
 [11,"Lava-jato de veículos leves, caminhões e ônibus, com drenagem oleosa","Qualquer",["4520005"]],
@@ -222,28 +223,201 @@ const DLA=[
 [122,"Serviço Limitado Privado","Qualquer",["61"]],
 [123,"Transporte rodoviário de cargas em geral, exceto perigosas","Qualquer",["4930201","4930202","4930204"]]
 ];
-// LAC – Res. CONAM/DF 02/2023 (Anexos I e II)
-const LAC=[
-["Fabricação de artefatos de concreto, cimento, fibrocimento, gesso e materiais semelhantes",["2330"]],
-["Dosadora de concreto",["2330305"]],
-["Fabricação de tanques, reservatórios metálicos e caldeiras para aquecimento central",["2521"]],
-["Fabricação de caldeiras geradoras de vapor, exceto para aquecimento central e para veículos",["2522"]],
-["Coleta de resíduos perigosos",["3812"]],
-["Comércio atacadista de produtos químicos e petroquímicos, exceto agroquímicos",["4684"]],
-["Comércio varejista de combustíveis para veículos automotores",["4731"]],
-["Transporte rodoviário de produtos perigosos",["4930203"]],
-["Armazenamento de produtos perigosos",["5211"]],
-["Terraplanagem (acima do porte dispensado)",["4313"]],
-["Centros de triagem de resíduos sólidos urbanos",["3811","3839"]],
-["Aproveitamento térmico / coprocessamento excepcional de resíduos",["3822"]],
-["Recuperação de área degradada e alterada",["3900"]],
-["Regularização/criação de imóveis urbanos isolados (pontas de quadra, becos ou assemelhados)",["4110"]],
-["Marinas, clubes náuticos e garagens náuticas de uso coletivo",["9312","9319"]],
-["Coleta, captura, manejo e resgate de fauna",["0170"]]
-];
-// LAU – Res. CONAM/DF 03/2023, Anexo I (faixas de classes CNAE, 4 dígitos)
-const LAU_RANGES=[["0151","0322","pecuária e aquicultura"],["0810","0899","extração mineral"],["1011","1220","alimentos, bebidas e fumo"],["1510","1510","curtimento de couros"],["1610","1610","desdobramento de madeira"],["1710","1749","papel e celulose"],["1921","1922","derivados de petróleo"],["2011","2099","produtos químicos"],["2110","2123","farmoquímicos e farmacêuticos"],["2211","2229","borracha e plástico"],["2311","2399","minerais não metálicos"],["2411","2599","metalurgia e produtos de metal"],["2610","3099","máquinas, equipamentos e veículos"],["3240","3240","brinquedos"],["3292","3292","equipamentos de segurança"],["3511","3512","geração e transmissão de energia"],["3530","3530","vapor e ar condicionado"],["3900","3900","descontaminação"],["4731","4731","postos de combustíveis"],["4940","4940","transporte dutoviário"]];
-const LAU_SUB=[["9603302","serviços de cremação"]];
+// LAU – Res. CONAM/DF 03/2023, Anexo I (lista oficial): [CNAE, descrição, potencial poluidor, limites [Micro,Pequeno,Médio,Grande], unidade, critério, portes LAU]
+const LAU=[
+["01512", "Criação de bovinos em sistema de confinamento", "Médio", ["≤100", "≤500", "≤2000", ">2000"], "un", "número de animais", "Médio e Grande"],
+["01521", "Criação de outros animais de grande porte em sistema de confinamento", "Médio", ["≤100", "≤500", "≤2000", ">2000"], "un", "número de animais", "Médio e Grande"],
+["01539", "Criação de caprinos e ovinos em sistema de confinamento", "Médio", ["≤400", "≤2000", "≤8000", ">8000"], "un", "número de animais", "Médio e Grande"],
+["01547", "Criação de suínos (ciclo completo)", "Alto", ["≤15", "≤200", "≤500", ">500"], "un", "número de animais (matrizes)", "Pequeno"],
+["01547", "Criação de suínos (produção de leitão)", "Alto", ["≤30", "≤500", "≤1500", ">1500"], "un", "número de animais (matrizes)", "Pequeno"],
+["01547", "Criação de suínos (crescimento/terminação)", "Alto", ["≤60", "≤1000", "≤2000", ">2000"], "un", "número de animais", "Pequeno"],
+["01555", "Granja de matrizes", "Baixo", ["≤50000", "≤200000", "≤400000", ">400000"], "un", "número de animais", "Médio e Grande"],
+["01555", "Granja de poedeiras", "Baixo", ["≤50000", "≤200000", "≤400000", ">400000"], "un", "número de animais", "Médio e Grande"],
+["01555", "Unidades de frango de corte", "Baixo", ["≤50000", "≤200000", "≤400000", ">400000"], "un", "número de animais", "Médio e Grande"],
+["01555", "Unidade de pinto de 1 dia", "Médio", ["≤50000", "≤200000", "≤400000", ">400000"], "un", "número de animais", "Médio e Grande"],
+["01610", "Atividades de apoio à agricultura - Irrigação", "Médio", ["-", "≤50", "≤150", ">150"], "ha", "área irrigada", "Médio e Grande"],
+["01610", "Atividades de apoio à agricultura - Barragem de irrigação/perenização", "Alto", ["≤1", "≤5", "≤20", ">20"], "ha", "área inundada", "Pequeno"],
+["03213", "Aquicultura em água salgada e salobra", "Médio", ["≤10000", "≤25000", "≤50000", ">50000"], "m²", "não se aplica (NA)", "Médio e Grande"],
+["03221", "Aquicultura em água doce (espécies nativas)", "Baixo", ["≤20000", "≤50000", "≤100000", ">100000"], "m²", "não se aplica (NA)", "Médio e Grande"],
+["03221", "Aquicultura em água doce (espécies exóticas)", "Médio", ["≤10000", "≤25000", "≤50000", ">50000"], "m²", "não se aplica (NA)", "Médio e Grande"],
+["0810004", "Extração e/ou beneficiamento de calcário", "Alto", ["-", "≤30", "≤45", ">45"], "ha", "Área de Extração", "Pequeno"],
+["0810099", "Extração de cascalho (outros)", "Médio", ["-", "≤15", "≤35", ">35"], "ha", "área total", "Pequeno"],
+["0810006", "Extração e/ou beneficiamento de areia (dragagem)", "Baixo", ["-", "≤15", "≤35", ">35"], "ha", "área total", "Pequeno"],
+["0810006", "Extração e/ou beneficiamento de areia (outros)", "Médio", ["-", "≤15", "≤35", ">35"], "ha", "área total", "Pequeno"],
+["0810008", "Extração de saibro", "Médio", ["-", "≤15", "≤35", ">35"], "ha", "área total", "Pequeno"],
+["08916", "Extração de minerais para fabricação de adubos, fertilizantes e outros produtos químicos", "Alto", ["-", "≤20", "≤40", ">40"], "ha", "área total", "Pequeno"],
+["08924", "Extração e refino de sal marinho e sal-gema", "Alto", ["-", "≤20", "≤40", ">40"], "ha", "área total", "Pequeno"],
+["08932", "Extração de gemas (pedras preciosas e semipreciosas)", "Alto", ["-", "≤20", "≤40", ">40"], "ha", "área total", "Pequeno"],
+["08991", "Extração de minerais não-metálicos não especificados anteriormente", "Alto", ["-", "≤20", "≤40", ">40"], "ha", "área total", "Pequeno"],
+["10112", "Abate de reses, exceto suínos", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["10121", "Abate de suínos, aves e outros pequenos animais", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["10139", "Fabricação de produtos de carne", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["10414", "Fabricação de óleos vegetais em bruto, exceto óleo de milho", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["10422", "Fabricação de óleos vegetais refinados, exceto óleo de milho", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["10431", "Fabricação de margarina e outras gorduras vegetais e de óleos não- comestíveis de animais", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["10511", "Preparação do leite", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["10520", "Fabricação de laticínios", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["10813", "Torrefação e moagem de café", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["11119", "Fabricação de aguardentes e outras bebidas destiladas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["12107", "Processamento industrial do fumo", "Médio", ["-", "≤2000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["12204", "Fabricação de produtos do fumo", "Médio", ["-", "≤2000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["15106", "Curtimento e outras preparações de couro", "Alto", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["1610205", "Tratamento químico para preservação de madeira", "Alto", ["-", "≤1000", "≤3000", ">3000"], "m³", "produção mensal", "Pequeno"],
+["17109", "Fabricação de celulose e outras pastas para a fabricação de papel", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["17214", "Fabricação de papel", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["17222", "Fabricação de cartolina e papel-cartão", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["17311", "Fabricação de embalagens de papel", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["17320", "Fabricação de embalagens de cartolina e papel-cartão", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["17338", "Fabricação de chapas e de embalagens de papelão ondulado", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["17419", "Fabricação de produtos de papel, cartolina, papel cartão e papelão ondulado para uso comercial e de escritório", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["17427", "Fabricação de produtos de papel para usos doméstico e higiênico- sanitário", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["17494", "Fabricação de produtos de pastas celulósicas, papel, cartolina, papel- cartão e papelão ondulado não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["19217", "Fabricação de produtos do refino de petróleo", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["19217", "Fabricação de produtos derivados do petróleo, exceto produtos do refino", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20118", "Fabricação de cloro e álcalis", "Alto", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["20126", "Fabricação de intermediários para fertilizantes", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20134", "Fabricação de adubos e fertilizantes", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["20142", "Fabricação de gases industriais", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20193", "Fabricação de produtos químicos inorgânicos não especificados anteriormente", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20215", "Fabricação de produtos petroquímicos básicos", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20223", "Fabricação de intermediários para plastificantes, resinas e fibras", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20291", "Fabricação de produtos químicos orgânicos não especificados anteriormente", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20312", "Fabricação de resinas termoplásticas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20321", "Fabricação de resinas termofixas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20339", "Fabricação de elastômeros", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20401", "Fabricação de fibras artificiais e sintéticas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["20517", "Fabricação de defensivos agrícolas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20525", "Fabricação de desinfestantes domissanitários", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20614", "Fabricação de sabões e detergentes sintéticos", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20622", "Fabricação de produtos de limpeza e polimento", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20631", "Fabricação de cosméticos, produtos de perfumaria e de higiene pessoal", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20711", "Fabricação de tintas, vernizes, esmaltes e lacas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20720", "Fabricação de tintas de impressão", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["20738", "Fabricação de impermeabilizantes, solventes e produtos afins", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20916", "Fabricação de adesivos e selantes", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20924", "Fabricação de explosivos", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20932", "Fabricação de aditivos de uso industrial", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20941", "Fabricação de catalisadores", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["20991", "Fabricação de produtos químicos não especificados anteriormente", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["21106", "Fabricação de produtos farmoquímicos", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["21211", "Fabricação de medicamentos para uso humano", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["21211", "Fabricação de medicamentos para uso veterinário", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["21238", "Fabricação de preparações farmacêuticas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["22111", "Fabricação de pneumáticos e de câmaras-de-ar", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["22129", "Reforma de pneumáticos usados", "Médio", ["", "", "", ""], "m²", "área útil de processamento", "Médio e Grande"],
+["22196", "Fabricação de artefatos de borracha não especificados anteriormente", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["22218", "Fabricação de laminados planos e tubulares de material plástico", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["22226", "Fabricação de embalagens de material plástico", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["22234", "Fabricação de tubos e acessórios de material plástico para uso na construção", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["22293", "Fabricação de artefatos de material plástico não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23117", "Fabricação de vidro plano e de segurança", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23125", "Fabricação de embalagens de vidro", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23192", "Fabricação de artigos de vidro", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23206", "Fabricação de cimento", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["23419", "Fabricação de produtos cerâmicos refratários", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23427", "Fabricação de produtos cerâmicos não-refratários para uso estrutural na construção", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23494", "Fabricação de produtos cerâmicos não-refratários não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["23923", "Fabricação de cal e gesso", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["2399199", "Fabricação de outros produtos de minerais não metálicos não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "não se aplica", "não se aplica (NA)", "Todos os Portes"],
+["24113", "Produção de ferro-gusa", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["24121", "Produção de ferroligas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["24211", "Produção de semi- acabados de aço", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["24229", "Produção de laminados planos de aço", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["24237", "Produção de laminados longos de aço", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["24245", "Produção de relaminados, trefilados e perfilados de aço", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["24318", "Produção de canos e tubos com costura", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["24393", "Produção de outros tubos de ferro e aço", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["24415", "Metalurgia do alumínio e suas ligas", "Alto", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["24423", "Metalurgia dos metais preciosos", "Médio", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["24431", "Metalurgia do cobre", "Médio", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["24491", "Metalurgia dos metais não-ferrosos e suas ligas não especificados anteriormente", "Médio", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["24512", "Fundição de ferro e aço", "Médio", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["24521", "Fundição de metais não- ferrosos e suas ligas", "Médio", ["-", "≤1000", "≤5000", ">5000"], "m²", "área útil de processamento", "Pequeno"],
+["25128", "Fabricação de esquadrias de metal", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25136", "Fabricação de obras de caldeiraria pesada", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25314", "Produção de forjados de aço e de metais não- ferrosos e suas ligas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25324", "Produção de artefatos estampados de metal; metalurgia do pó", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["2539002", "tratamento e revestimento em metais", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25411", "Fabricação de artigos de cutelaria", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25420", "Fabricação de artigos de serralheria, exceto esquadrias", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25438", "Fabricação de ferramentas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25501", "Fabricação de equipamento bélico pesado, armas e munições", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25918", "Fabricação de embalagens metálicas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25926", "Fabricação de produtos de trefilados de metal", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25934", "Fabricação de artigos de metal para uso doméstico e pessoal", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["25993", "Fabricação de produtos de metal não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26108", "Fabricação de componentes eletrônicos", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26311", "Fabricação de equipamentos transmissores de comunicação", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26329", "Fabricação de aparelhos telefônicos e de outros equipamentos de comunicação", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26400", "Fabricação de aparelhos de recepção, reprodução, gravação e amplificação de áudio e vídeo", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26515", "Fabricação de aparelhos e equipamentos de medida, teste e controle", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26523", "Fabricação de cronômetros e relógios", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26604", "Fabricação de aparelhos eletromédicos e eletroterapêuticos e equipamentos de irradiação", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["26809", "Fabricação de mídias virgens, magnéticas e ópticas", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["27104", "Fabricação de geradores, transformadores e motores elétricos", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27210", "Fabricação de pilhas, baterias e acumuladores elétricos, exceto para veículos automotores", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["27228", "Fabricação de baterias e acumuladores para veículos automotores", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Pequeno"],
+["27317", "Fabricação de aparelhos e equipamentos para distribuição e controle de energia elétrica", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27325", "Fabricação de material elétrico para instalações em circuito de consumo", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27333", "Fabricação de fios, cabos e condutores elétricos isolados", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27406", "Fabricação de lâmpadas e outros equipamentos de iluminação", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27511", "Fabricação de fogões, refrigeradores e máquinas de lavar e secar para uso doméstico", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27597", "Fabricação de aparelhos eletrodomésticos não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["27902", "Fabricação de equipamentos e aparelhos elétricos não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28119", "Fabricação de motores e turbinas, exceto para aviões e veículos rodoviários", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28127", "Fabricação de equipamentos hidráulicos e pneumáticos, exceto válvulas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28135", "Fabricação de válvulas, registros e dispositivos semelhantes", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28143", "Fabricação de compressores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28151", "Fabricação de equipamentos de transmissão para fins industriais", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28216", "Fabricação de aparelhos e equipamentos para instalações térmicas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28224", "Fabricação de máquinas, equipamentos e aparelhos para transporte e elevação de cargas e pessoas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28232", "Fabricação de máquinas e aparelhos de refrigeração e ventilação para uso industrial e comercial", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28241", "Fabricação de aparelhos e equipamentos de ar condicionado", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28259", "Fabricação de máquinas e equipamentos para saneamento básico e ambiental", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28291", "Fabricação de máquinas e equipamentos de uso geral não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28313", "Fabricação de tratores agrícolas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28321", "Fabricação de equipamentos para irrigação agrícola", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28330", "Fabricação de máquinas e equipamentos para a agricultura e pecuária, exceto para irrigação", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28402", "Fabricação de máquinas- ferramenta", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28518", "Fabricação de máquinas e equipamentos para a prospecção e extração de petróleo", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28526", "Fabricação de outras máquinas e equipamentos para uso na extração mineral, exceto na extração de petróleo", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28534", "Fabricação de tratores, exceto agrícolas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28542", "Fabricação de máquinas e equipamentos para terraplenagem, pavimentação e construção, exceto tratores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28615", "Fabricação de máquinas para a indústria metalúrgica, exceto máquinas-ferramenta", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28623", "Fabricação de máquinas e equipamentos para as indústrias de alimentos, bebidas e fumo", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28631", "Fabricação de máquinas e equipamentos para a indústria têxtil", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28640", "Fabricação de máquinas e equipamentos para as indústrias do vestuário, do couro e de calçados", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28658", "Fabricação de máquinas e equipamentos para as indústrias de celulose, papel e papelão e artefatos", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28666", "Fabricação de máquinas e equipamentos para a indústria do plástico", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["28691", "Fabricação de máquinas e equipamentos para uso industrial específico não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29107", "Fabricação de automóveis, camionetas e utilitários", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29204", "Fabricação de caminhões e ônibus", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29301", "Fabricação de cabines, carrocerias e reboques para veículos automotores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29417", "Fabricação de peças e acessórios para o sistema motor de veículos automotores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29425", "Fabricação de peças e acessórios para os sistemas de marcha e transmissão de veículos automotores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29433", "Fabricação de peças e acessórios para o sistema de freios de veículos automotores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29441", "Fabricação de peças e acessórios para o sistema de direção e suspensão de veículos automotores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29450", "Fabricação de material elétrico e eletrônico para veículos automotores, exceto baterias", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29492", "Fabricação de peças e acessórios para veículos automotores não especificados anteriormente", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["29506", "Recondicionamento e recuperação de motores para veículos automotores", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30113", "Construção de embarcações e estruturas flutuantes", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30121", "Construção de embarcações para esporte e lazer", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30318", "Fabricação de locomotivas, vagões e outros materiais rodantes", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30318", "Fabricação de peças e acessórios para veículos ferroviários", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30415", "Fabricação de aeronaves", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30423", "Fabricação de turbinas, motores e outros componentes e peças para aeronaves", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30504", "Fabricação de veículos militares de combate", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30911", "Fabricação de motocicletas", "Médio", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["30997", "Fabricação de equipamentos de transporte não especificados anteriormente", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["32400", "Fabricação de brinquedos e jogos recreativos", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["32922", "Fabricação de equipamentos e acessórios para segurança e proteção pessoal e profissional", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Médio e Grande"],
+["35115", "Geração de energia elétrica (térmica)", "Baixo", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["35123", "Transmissão de energia elétrica", "Alto", ["-", "≤10", "≤30", ">30"], "km", "extensão/comprimento", "Médio e Grande"],
+["35301", "Produção e distribuição de vapor, água quente e ar condicionado", "Alto", ["-", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["39005", "DESCONTAMINAÇÃO E OUTROS SERVIÇOS DE GESTÃO DE RESÍDUOS", "Médio", ["", "≤5000", "≤10000", ">10000"], "m²", "área útil de processamento", "Todos os Portes"],
+["47318", "Comércio varejista de combustíveis para veículos automotores", "Alto", ["-", "≤30", "≤90", ">90"], "m³", "capacidade total de armazenamento", "Todos os Portes"],
+["49400", "Transporte dutoviário", "Alto", ["-", "≤10", "≤20", ">20"], "km", "extensão/comprimento", "Médio e Grande"],
+["9603302", "Serviço de Cremação de cadáveres (humanos/animais)", "Médio", ["-", "≤50", "≤100", ">100"], "m²", "área útil de processamento", "Médio e Grande"]];
 // CTF/APP – IN IBAMA 13/2021, Anexo I (código → descrição)
 const CTFD={"1-1":"Pesquisa mineral com guia de utilização","1-2":"Lavra a céu aberto, com ou sem beneficiamento","1-3":"Lavra subterrânea","1-5":"Perfuração de poços e produção de petróleo e gás natural","1-6":"Pesquisa mineral sem guia de utilização",
 "2-1":"Beneficiamento de minerais não metálicos, não associado à extração","2-2":"Fabricação de produtos minerais não metálicos (cerâmica, cimento, gesso, vidro e similares)",
@@ -298,29 +472,247 @@ const CTF=[
 ];
 // CONAMA 237/97, Anexo 1 – grupo por categoria CTF
 const C237={1:"Extração e tratamento de minerais",2:"Indústria de produtos minerais não metálicos",3:"Indústria metalúrgica",4:"Indústria mecânica",5:"Indústria de material elétrico, eletrônico e comunicações",6:"Indústria de material de transporte",7:"Indústria de madeira",8:"Indústria de papel e celulose",9:"Indústria de borracha",10:"Indústria de couros e peles",11:"Indústria têxtil, de vestuário, calçados e artefatos de tecidos",12:"Indústria de produtos de matéria plástica",13:"Indústria do fumo",14:"Indústrias diversas",15:"Indústria química",16:"Indústria de produtos alimentares e bebidas",17:"Serviços de utilidade",18:"Transporte, terminais e depósitos",19:"Turismo",20:"Atividades agropecuárias / uso de recursos naturais",22:"Obras civis"};
-const C237_EXTRA=[["4110","Atividades diversas – parcelamento do solo (se houver)"]];
+// O grupo da CONAMA 237 só é inferido do CTF quando a natureza da atividade coincide (indústria, extração,
+// agropecuária, utilidades, obras). Comércio e serviços NÃO são inferidos: a inscrição no CTF/APP
+// não implica licenciamento (Lei 6.938/81, art. 17-II x art. 10).
+const C237_INFER=[[1,["05","06","07","08","09"]],[2,["23"]],[3,["24","25"]],[4,["28","33"]],[5,["26","27"]],[6,["29","30"]],[7,["16","31"]],[8,["17"]],[9,["22"]],[10,["15"]],[11,["13","14","15"]],[12,["22","31","32"]],[13,["12"]],[14,["23"]],[15,["19","20","21","32"]],[16,["10","11"]],[17,["35","36","37","38","39"]],[20,["01","02","03"]],[22,["42","43"]]];
+// Enquadramentos explícitos no Anexo 1 da CONAMA 237/97 para comércio, transporte e serviços.
+// [prefixo, grupo/descrição, condicional?]
+const C237_EXPL=[
+["4930203","Transporte, terminais e depósitos – transporte de cargas perigosas",0],
+["494","Transporte, terminais e depósitos – transporte por dutos",0],
+["5231","Transporte, terminais e depósitos – portos",0],["5240","Transporte, terminais e depósitos – aeroportos",0],
+["4681","Transporte, terminais e depósitos – terminais/depósitos de petróleo e derivados (se houver base de armazenamento)",1],
+["4682","Transporte, terminais e depósitos – depósito de produtos perigosos/GLP (se houver armazenamento)",1],
+["4683","Transporte, terminais e depósitos – depósito de produtos químicos (agroquímicos/fertilizantes armazenados)",1],
+["4684","Transporte, terminais e depósitos – depósito de produtos químicos e perigosos",1],
+["5211","Transporte, terminais e depósitos – depósito de produtos químicos e perigosos (somente se armazenar)",1],
+["9321","Turismo – complexos turísticos e de lazer, inclusive parques temáticos",0],
+["4110","Atividades diversas – parcelamento do solo (somente se houver parcelamento)",1],
+["8122","Não está no Anexo 1, mas a RDC ANVISA 52/2009 exige licença do órgão ambiental para controladoras de pragas",0]];
+// Observações específicas para comércio que costuma ser confundido com atividade licenciável
+const NOTE_COM=[["4731","Postos: licenciamento exigido pela Resolução CONAMA 273/2000 (não pelo Anexo 1 da 237), além da LAC do DF."],
+["4732","Comércio de lubrificantes: não é licenciável; há obrigações de logística reversa de óleo usado (CONAMA 362/2005)."],
+["4784","Revenda de GLP: regulada pela ANP e pelo CBMDF; não consta como atividade licenciável no DF."],
+["4744","Comércio de madeira/materiais de construção: exige CTF e DOF se vender madeira nativa, mas não licença ambiental."],
+["4754","Comércio de móveis: só CTF (se madeira nativa/painéis), sem licença ambiental."],
+["4671","Comércio atacadista de madeira: CTF e DOF; sem licença ambiental, salvo beneficiamento no local."],
+["4789004","Comércio de animais vivos: se fauna silvestre, exige autorização de manejo de fauna (SISFAUNA), não licença ambiental."]];
 
 function onlyCnae(s){return String(s||"").replace(/\D/g,"").slice(0,7)}
 function fmtCnae(c){c=onlyCnae(c);return c.length===7?`${c.slice(0,2)}.${c.slice(2,4)}-${c.slice(4,5)}/${c.slice(5)}`:c}
 function starts(c,ps){return ps.some(p=>c.startsWith(p))}
 function ctfFor(c){let best=-1,hits=[];for(const r of CTF){if(c.startsWith(r[0])){if(r[0].length>best){best=r[0].length;hits=[r]}else if(r[0].length===best)hits.push(r)}}
   const codes=[...new Set(hits.flatMap(h=>h[1]))];const notes=hits.map(h=>h[2]).filter(Boolean);return{codes,notes}}
-function lauFor(c){const cl=c.slice(0,4);const r=LAU_RANGES.find(([a,b])=>cl>=a&&cl<=b);if(r)return r[2];const s=LAU_SUB.find(([p])=>c.startsWith(p));return s?s[1]:null}
+// LAC – Res. CONAM/DF 02/2023. [descrição, prefixos CNAE, portes LAC, limites/critério, condição|null, anexo]
+const LAC=[
+["Criação de suínos (crescimento/terminação)",["0154"],"Micro","≤ 60 animais","somente crescimento/terminação","I"],
+["Fabricação de artefatos de concreto, cimento, fibrocimento, gesso e materiais semelhantes",["2330"],"Pequeno","≤ 5.000 m² de área útil",null,"I"],
+["Fabricação de tanques, reservatórios metálicos e caldeiras para aquecimento central",["2521"],"Pequeno","≤ 5.000 m² de área de processamento",null,"I"],
+["Fabricação de caldeiras geradoras de vapor, exceto para aquecimento central e para veículos",["2522"],"Pequeno","≤ 5.000 m² de área de processamento",null,"I"],
+["Coleta de resíduos perigosos",["3812"],"Todos os Portes","",null,"I"],
+["Comércio atacadista de defensivos agrícolas, adubos, fertilizantes e corretivos do solo",["4683"],"Todos os Portes","",null,"I"],
+["Comércio atacadista de produtos químicos e petroquímicos, exceto agroquímicos",["4684"],"Todos os Portes","",null,"I"],
+["Comércio varejista de combustíveis para veículos automotores",["4731"],"Todos os Portes","porte: ≤30 / ≤90 / >90 m³ de armazenamento",null,"I"],
+["Transporte rodoviário de produtos perigosos",["4930203"],"Todos os Portes","",null,"I"],
+["Armazenamento de produtos perigosos",["5211"],"Todos os Portes","","somente se armazenar produtos perigosos","I"],
+["Terraplanagem",["4313"],"Todos os Portes","acima de 100 m³ (até 100 m³ é DLA)",null,"II"],
+["Dosadora de concreto",["2330305"],"Médio e Grande","> 100 m³/dia de volume processado",null,"II"],
+["Centros de triagem de resíduos sólidos urbanos",["3811","3839"],"Todos os Portes","","somente se operar centro de triagem","II"],
+["Aproveitamento térmico/coprocessamento excepcional de resíduos",["3822"],"Todos os Portes","","somente se houver coprocessamento excepcional","II"],
+["Recuperação de área degradada e alterada",["3900"],"Todos os Portes","",null,"II"],
+["Regularização/criação de imóveis urbanos isolados (pontas de quadra, becos ou assemelhados)",["4110"],"Todos os Portes","","somente nesse caso específico","II"],
+["Marinas, clubes náuticos e garagens náuticas de uso coletivo",["9312","9319"],"Todos os Portes","","somente se for marina/garagem náutica","II"],
+["Coleta, captura, manejo e resgate de fauna",["0170"],"Todos os Portes","","somente se houver manejo de fauna","II"],
+["Revitalização de canais comunitários de irrigação em área rural",["0161"],"Todos os Portes","","somente revitalização de canal comunitário","II"]
+];
+// LAU – Res. CONAM/DF 03/2023, Anexo II (atividades sem CNAE próprio, ligadas aos CNAEs mais próximos)
+// [descrição, prefixos, portes LAU, limites [P,M,G], unidade/critério, condição|null]
+const LAU2=[
+["Hospitais, clínicas, laboratórios, necrotérios, funerárias, farmácias e similares que realizam tratamento e/ou destinação final de RSS",["861","862","863","864","8650","8660","8690","4771","9603304","9603305"],"Todos os Portes",["≤200","≤600",">600"],"m³/mês de produção","somente se realizar tratamento e/ou destinação final de resíduos de serviços de saúde (RSS)"],
+["Instalação/operação de cemitérios",["9603303"],"Todos os Portes",["≤10","≤50",">50"],"ha de área da propriedade",null],
+["Instalação/operação de Estação de Tratamento de Esgoto Sanitário (ETE)",["3701"],"Pequeno e Médio",["≤50","≤400",">400"],"L/s de vazão projetada","somente se operar ETE"],
+["Tratamento térmico de resíduos",["3822"],"Grande",["≤50","≤130",">130"],"t/dia processadas",null],
+["Usina de compostagem de resíduos sólidos",["3821"],"Grande",["≤50","≤200",">200"],"t/dia processadas",null],
+["Usina de reciclagem",["3831","3832","3839"],"Grande",["≤20","≤50",">50"],"t/dia processadas",null],
+["Transbordo de resíduos sólidos urbanos",["3811"],"Todos os Portes",["-","-","-"],"massa processada","somente se operar estação de transbordo"],
+["Novo parcelamento urbano",["4110","6810"],"Pequeno e Médio",["≤2","≤60",">60"],"ha de área parcelada","somente se houver parcelamento do solo"],
+["Condomínios urbanísticos em área urbana",["4110"],"Pequeno",["≤3","≤60",">60"],"ha de área total","somente se for condomínio urbanístico"],
+["Usina de asfalto",["2399101","4211"],"Todos os Portes",["≤5000","≤10000",">10000"],"m² de área útil","somente se operar usina de asfalto"],
+["Dragagem, desassoreamento e derrocamentos em corpos hídricos",["4291"],"Todos os Portes",["-","-","-"],"",null],
+["Canalização de curso d'água / canais para irrigação",["4222","4299"],"Todos os Portes",["≤3","≤10",">10"],"km","somente se houver canalização de curso d'água ou canal de irrigação"]
+];
+// LAS – Res. CONAM/DF 01/2018, Anexo I (vale onde não houver LAU/LAC para o mesmo porte – art. 8º da Res. 03/2023 e art. 9º da Res. 02/2023)
+// [item, descrição, porte, prefixos]
+const LAS=[
+[1,"Implantação/operação/ampliação de unidades de tratamento de água","Vazão ≤ 500 L/s",["3600"]],
+[3,"Unidades de transporte de esgotos (interceptores, emissários, coletores)","Vazão > 200 e ≤ 1.000 L/s",["3701"]],
+[4,"Unidades de tratamento de esgotos sanitários","Vazão ≤ 400 L/s",["3701"]],
+[6,"Implantação ou duplicação e pavimentação de rodovias","Extensão ≤ 10 km",["4211"]],
+[13,"Destinação final de resíduos de construção civil (entulho)","≥ 501 m³/mês",["3821","3839"]],
+[15,"Pista de pouso e decolagem pavimentada (aeródromo)","Todos",["5240"]],
+[16,"Confinamento de ruminantes","> 100 e ≤ 2.000 cabeças",["0151","0152","0153"]],
+[17,"Irrigação localizada (Rio Preto e São Marcos) – olericultura / perenes","> 50 a 300 ha",["0161"]],
+[19,"Irrigação localizada (demais bacias) / aspersão","> 10 a 150 ha",["0161"]],
+[23,"Ranicultura","≥ 3.001 e ≤ 5.000 m²",["0322"]],
+[24,"Cunicultura","> 3.000 cabeças",["0159"]],
+[25,"Estrutiocultura","> 50 animais em terminação",["0159"]],
+[26,"Fabricação de compostos orgânicos (compostagem)","Área útil de processamento > 5.000 m²",["3821","2013"]],
+[27,"Turismo rural","Área útil > 4 ha",["5590","7990"]],
+[28,"Armazenamento, beneficiamento e comercialização de grãos, cereais ou sementes","Área útil ≥ 5.001 m²",["0163","5211"]],
+[29,"Crematório","< 50 m² de área útil",["9603302"]],
+[30,"Fabricação de refrigerantes","Área útil ≤ 5.000 m²",["1122"]],
+[31,"Fabricação de bebida","60.000 a 200.000 L/ano",["1111","1112","1113","1121","1122"]],
+[32,"Artefatos diversos de couros e peles já tratados","Área útil ≥ 2.501 m²",["1521","1529"]],
+[33,"Chapas e placas de madeira aglomerada/prensada/compensada","Área útil ≥ 2.501 m²",["1621"]],
+[34,"Serrarias e produtos de lâminas de madeira","Área útil ≥ 2.501 m²",["1610"]],
+[35,"Veículos ferroviários, peças e acessórios","Área útil ≤ 5.000 m²",["3031","3032"]],
+[36,"Bicicletas, triciclos e motociclos, peças e acessórios","Qualquer porte",["3091","3092"]],
+[37,"Carrocerias e capotas de plástico reforçado com fibra de vidro","Área útil ≥ 1.001 m²",["2930"]],
+[38,"Peças e acessórios para cabines e carrocerias","Área útil ≥ 5.001 m²",["2930","2949"]],
+[39,"Aparelhos elétricos, peças e acessórios","Área útil ≤ 5.000 m²",["2759","2790"]],
+[40,"Fabricação de lâmpadas","Área útil ≤ 1.001 m²",["2740"]],
+[41,"Máquinas e aparelhos para produção e distribuição de energia elétrica","Área útil ≤ 5.000 m²",["2710","2731"]],
+[42,"Peças para equipamentos de produção, transmissão e distribuição de energia","Área útil ≥ 1.001 m²",["2731","2732","2733"]],
+[43,"Transformadores para transmissão e distribuição de energia","Área útil ≥ 1.001 m²",["2710"]],
+[44,"Lustres, abajures e semelhantes","Área útil ≤ 5.000 m²",["2740"]],
+[45,"Material eletrônico básico; máquinas e equipamentos eletrônicos","Área útil ≤ 5.000 m²",["261","263","264","265","266","267"]],
+[46,"Cosméticos, perfumaria e higiene pessoal","Área útil ≤ 5.000 m²",["2063"]],
+[47,"Fabricação de velas","Área útil > 1.000 m²",["3299006"]],
+[48,"Saponáceos, branqueadores e desinfetantes","Área útil ≤ 1.000 m²",["2061","2062","2052"]],
+[49,"Processamento de grãos e produtos afins","Área útil de processamento ≥ 1.001 m²",["1061","1069"]],
+[50,"Balas, caramelos, bombons, chocolates e gomas (área urbana)","Área útil de processamento ≥ 1.001 m²",["1093"]],
+[51,"Fabricação de farinhas diversas","Área útil de processamento ≥ 1.001 m²",["1062","1063","1064"]],
+[52,"Panificados em geral","Área útil ≥ 501 e ≤ 2.500 m²",["1091"]],
+[53,"Massas alimentícias","Área útil ≥ 501 e ≤ 2.500 m²",["1092","1094"]],
+[54,"Alimentos conservados","Área útil ≥ 1.001 e ≤ 5.000 m²",["1031","1032","1033"]],
+[55,"Refeições preparadas industrialmente","Área útil ≥ 1.001 e ≤ 5.000 m²",["1096"]],
+[56,"Especiarias e condimentos","Área útil ≥ 1.001 e ≤ 5.000 m²",["1095"]],
+[57,"Torrefação e moagem de café","Área útil ≤ 5.000 m²",["1081"]],
+[58,"Produtos de mandioca","Área útil ≤ 1.000 m²",["1063"]],
+[59,"Rações e alimentos para animais (não enquadrados em DCAA)","Qualquer porte",["1066"]],
+[60,"Artigos de material plástico para embalagem e acondicionamento","Área útil ≥ 5.001 m²",["2222"]],
+[61,"Artigos de material plástico para uso doméstico e pessoal","Área útil ≥ 5.001 m²",["2229"]],
+[63,"Artigos de material plástico reforçado com fibra de vidro","Área útil ≥ 1.001 m²",["2229"]],
+[64,"Espuma de material plástico expandido","Área útil ≤ 5.000 m²",["2229"]],
+[66,"Regeneração de material plástico","Área útil ≥ 1.001 m²",["3832"]],
+[67,"Manilhas, canos, tubos e conexões","Área útil ≥ 1.001 m²",["2223"]],
+[68,"Beneficiamento de pedras (mármore, granito, ardósia)","Área útil ≤ 5.000 m²",["2391"]],
+[69,"Fabricação de artefatos de cimento","Área útil ≥ 5.001 m²",["2330"]],
+[70,"Fabricação de artefatos de fibrocimento","Área útil ≤ 5.000 m²",["2330"]],
+[71,"Produtos diversos de minerais não metálicos","Área útil ≤ 5.000 m²",["2399"]],
+[72,"Usina de produção de concreto","Área útil ≤ 5.000 m²",["2330305"]],
+[73,"Fabricação de cal virgem, hidratada ou extinta","Área útil ≤ 5.000 m²",["2392"]],
+[74,"Material cerâmico e refratário, sem uso de lenha","Área útil ≥ 1.001 m²",["2341","2342","2349"]],
+[75,"Material cerâmico e refratário, com uso de lenha","Área útil ≤ 5.000 m²",["2341","2342","2349"]],
+[77,"Móveis de madeira sem produto florestal primário","Área útil ≥ 5.001 m²",["3101"]],
+[78,"Móveis de madeira com produto florestal primário","Área útil ≤ 1.000 m²",["3101"]],
+[79,"Móveis de material plástico","Área útil ≤ 5.000 m²",["3103"]],
+[80,"Móveis de metal","Área útil ≥ 1.001 m²",["3102"]],
+[82,"Móveis sem espuma e sem verniz/pintura","Área útil ≥ 5.001 m²",["3101","3103"]],
+[84,"Artigos diversos do mobiliário","Área útil ≥ 1.001 m²",["3104"]],
+[86,"Corte, dobra e montagem de papel, papelão e cartolina","Área útil ≥ 5.001 m²",["1731","1732","1733","1741","1742","1749"]],
+[88,"Papel a partir de aparas","Área útil ≥ 1.001 m²",["1721"]],
+[89,"Embalagens de papel/papelão","Área útil ≤ 5.000 m²",["1731","1732","1733"]],
+[90,"Impressão de jornais, livros e material escolar (sem CTP)","Área útil ≤ 5.000 m²",["1811"]],
+[91,"Impressão para usos industrial, comercial e propaganda (sem CTP)","Área útil ≤ 5.000 m²",["1812","1813"]],
+[92,"Impressão tipográfica e litográfica","Área útil ≤ 1.000 m²",["1813","1821"]],
+[93,"Impressão off-set (sem CTP)","Área útil ≤ 5.000 m²",["1813","1821","1822"]],
+[94,"Fabricação de caldeiras geradoras de vapor","Área útil ≥ 1.001 m²",["2522"]],
+[95,"Equipamentos de transmissão para fins industriais","Área útil ≤ 5.000 m²",["2815"]],
+[96,"Máquinas motrizes não elétricas","Área útil ≥ 5.001 m²",["2811","2812","2813","2814","2815"]],
+[97,"Fabricação e montagem de máquinas e equipamentos diversos","Área útil ≤ 1.000 m²",["282","283","284","285","286"]],
+[99,"Montagem de máquinas e equipamentos diversos/industriais","Área útil ≥ 5.001 m²",["282","283","284","285","286"]],
+[101,"Máquinas e utensílios para escritório, exceto eletrônicos","Área útil ≥ 1.001 m²",["2829"]],
+[102,"Obras de caldeiraria pesada","Área útil ≥ 1.001 m²",["2513"]],
+[103,"Metalurgia (corte e dobra; artefatos metálicos)","Área útil ≥ 5.001 m²",["2511","2512","2599"]],
+[104,"Artefatos de metal para escritório, uso pessoal e doméstico","Área útil ≥ 1.001 m²",["2592","2593"]],
+[105,"Artefatos de trefilados de ferro, aço e não ferrosos","Área útil ≥ 5.001 m²",["2592"]],
+[106,"Embalagens metálicas por reaproveitamento","Área útil ≥ 1.001 m²",["2591"]],
+[107,"Embalagens metálicas de ferro, aço e não ferrosos","Área útil ≤ 5.000 m²",["2591"]],
+[108,"Fabricação de estruturas metálicas","Área útil ≤ 1.000 m²",["2511"]],
+[109,"Fabricação de ferramentas","Área útil ≥ 1.001 m²",["2543"]],
+[110,"Tanques, reservatórios e recipientes metálicos","Área útil ≥ 1.001 m²",["2521"]],
+[111,"Passamanaria, tapeçaria, cordoaria, estopa e sacaria","Área útil ≥ 1.001 m²",["1351","1352","1353","1354","1359"]],
+[112,"Fiação artesanal","Área útil ≥ 1.001 m²",["1311","1312","1313","1314"]],
+[113,"Materiais químicos fotográficos","Área útil ≤ 1.000 m²",["2099"]],
+[114,"Aparelhos e instrumentos de ótica e fotográficos","Área útil ≥ 1.001 m²",["2670"]],
+[115,"Fabricação de brinquedos","Área útil ≥ 1.001 m²",["3240"]],
+
+[118,"Instrumentos e aparelhos para serviços de saúde, sem reagentes/resinas/radiação","Área útil ≥ 5.001 m²",["3250","2660"]],
+[119,"Roupas profissionais e EPI","Área útil ≥ 5.001 m²",["1412","3292"]],
+[120,"Seringas, agulhas e materiais médico-odontológicos","Área útil ≥ 5.001 m²",["3250"]],
+[121,"Canos, tubos, mangueiras e mangotes de borracha","Área útil ≥ 1.001 m²",["2219"]],
+[122,"Outros artefatos de borracha","Área útil ≥ 5.000 m²",["2219"]],
+[123,"Pneumáticos, câmaras de ar e material para recondicionamento","Área útil ≤ 1.000 m²",["2211"]],
+[124,"Recondicionamento e recauchutagem de pneumáticos","Área útil ≤ 1.000 m²",["2212"]],
+[125,"Indústria de reciclagem de resíduos não perigosos (Classe II)","Área útil > 5.000 m²",["3831","3832","3839"]],
+[126,"Comércio de peças reutilizáveis de veículos, com galpão e piso impermeável","> 2.000 m²",["4530704"]],
+[127,"Lavanderia com uso de percloroetileno ou equivalente","Qualquer porte",["9601"]]
+];
+// DCAA – Res. CONAM/DF 11/2017 (Anexo 1: DCAA facultativa; Anexo 2: DCAA obrigatória), alterada pela Res. 02/2018.
+// [anexo, item, descrição, porte, prefixos]
+const DCAA=[
+[1,1,"Cultivo de espécies agrícolas temporárias em áreas já estabelecidas de sequeiro","≤ 500 ha",["011"]],
+[1,2,"Sistemas agroflorestais e culturas perenes e semiperenes","≤ 500 ha",["012","013","0210"]],
+[1,3,"Preparo, correção e conservação de solo em áreas já cultivadas","Qualquer porte",["0161003"]],
+[1,9,"Meliponários (abelhas nativas, produção artesanal)","≤ 50 colônias",["0159801"]],
+[1,10,"Criação extensiva de bovinos, equídeos, bubalinos, caprinos e ovinos","≤ 500 ha",["0151","0152","0153"]],
+[1,13,"Cunicultura de pequeno porte","≤ 3.000 animais",["0159"]],
+[1,14,"Suinocultura de subsistência","≤ 10 em terminação ou ≤ 3 matrizes",["0154"]],
+[1,16,"Armazenamento, beneficiamento e comercialização de grãos e cereais, sem transformação","≤ 5.000 m² de área útil",["0163"]],
+[1,17,"Estrutiocultura","≤ 50 animais em terminação",["0159"]],
+[1,21,"Produção de cogumelos","Qualquer porte",["0119"]],
+[1,24,"Compostagem de resíduos em área rural","> 10.000 e ≤ 20.000 m²",["3821"]],
+[2,1,"Aquicultura com espécies nativas, com contenção da matéria orgânica","Espelho d'água ≤ 2 ha",["0322"]],
+[2,2,"Aquicultura com espécies exóticas, com tanque de decantação e filtro","Espelho d'água ≤ 10.000 m²",["0321","0322"]],
+[2,3,"Irrigação localizada/aspersão (conforme bacia e cultura)","≤ 10 a 100 ha",["0161"]],
+[2,9,"Confinamento de ruminantes","≤ 100 cabeças",["0151","0152","0153"]],
+[2,11,"Avicultura de corte, postura de ovos e incubatório","Até 3.000 m²",["0155"]],
+[2,12,"Rações e alimentos para animais, somente mistura","Qualquer porte",["1066"]],
+[2,13,"Ranicultura","≤ 3.000 m² de área útil",["0322"]],
+[2,16,"Cultivo de espécies agrícolas temporárias em sequeiro (Res. 02/2018)","> 500 e ≤ 1.000 ha",["011"]]
+];
+function fmtLau(e){const[c,d,pp,t,u,cr,pt]=e;const lim=`Micro ${t[0]||"-"} · Pequeno ${t[1]} · Médio ${t[2]} · Grande ${t[3]} ${u} (${cr})`;return{tipo:"LAU",norma:"Res. CONAM/DF 03/2023, Anexo I",d,portes:pt,porte:`LAU para porte ${pt}`,lim,pp,cond:null,todos:/Todos/i.test(pt),disp:false}}
+function instrumentos(c){
+  const L=[];
+  for(const d of DLA)if(starts(c,d[3]))L.push({tipo:"DLA",norma:"Res. CONAM/DF 10/2017",ref:"item "+d[0],d:d[1],porte:d[2],todos:/^Qualquer/.test(d[2]),disp:true});
+  for(const d of DCAA)if(starts(c,d[4])&&!c.startsWith("0161001"))L.push({tipo:"DCAA",norma:"Res. CONAM/DF 11/2017"+(d[1]===16&&d[0]===2?" (Res. 02/2018)":""),ref:`Anexo ${d[0]}, item ${d[1]}`,d:d[2],porte:d[3]+(d[0]===2?" – DCAA obrigatória":" – DCAA facultativa"),todos:/^Qualquer/.test(d[3]),disp:true});
+  for(const d of LAS)if(starts(c,d[3]))L.push({tipo:"LAS",norma:"Res. CONAM/DF 01/2018",ref:"item "+d[0],d:d[1],porte:d[2],todos:/^Qualquer|^Todos/.test(d[2]),disp:false});
+  for(const l of LAC)if(starts(c,l[1]))L.push({tipo:"LAC",norma:`Res. CONAM/DF 02/2023, Anexo ${l[5]}`,d:l[0],porte:`LAC para porte ${l[2]}`+(l[3]?` (${l[3]})`:""),cond:l[4],todos:/Todos/.test(l[2]),disp:false});
+  const lau=LAU.filter(e=>c.startsWith(e[0]));for(const e of lau)L.push(fmtLau(e));
+  for(const e of LAU2)if(starts(c,e[1]))L.push({tipo:"LAU",norma:"Res. CONAM/DF 03/2023, Anexo II",d:e[0],porte:`LAU para porte ${e[2]}`,lim:e[3][0]!=="-"?`Pequeno ${e[3][0]} · Médio ${e[3][1]} · Grande ${e[3][2]} ${e[4]}`:"",cond:e[5],todos:/Todos/.test(e[2]),disp:false});
+  return L;
+}
 function analyze(code){
   const c=onlyCnae(code);
-  const dla=DLA.filter(d=>starts(c,d[3]));const lac=LAC.filter(l=>starts(c,l[1]));const lau=lauFor(c);
+  const inst=instrumentos(c);
   const ctf=ctfFor(c);const cats=[...new Set(ctf.codes.map(k=>+k.split("-")[0]))];
-  let c237=cats.map(k=>C237[k]).filter(Boolean);for(const[p,t]of C237_EXTRA)if(c.startsWith(p))c237.push(t);c237=[...new Set(c237)];
-  const dlaAny=dla.some(d=>/^Qualquer/.test(d[2]));
+  const div=c.slice(0,2);
+  let c237=cats.filter(k=>C237_INFER.some(([cat,divs])=>cat===k&&divs.includes(div))).map(k=>C237[k]);
+  const expl=C237_EXPL.filter(([p])=>c.startsWith(p));expl.forEach(e=>c237.push(e[1]));c237=[...new Set(c237)];
+  const cond237=expl.length>0&&expl.every(e=>e[2])&&c237.length===expl.length;
+  const notes=NOTE_COM.filter(([p])=>c.startsWith(p)).map(n=>n[1]);
+  const lic=inst.filter(x=>!x.disp),licU=lic.filter(x=>!x.cond),licC=lic.filter(x=>x.cond),disp=inst.filter(x=>x.disp);
+  const PR={LAU:0,LAC:1,LAS:2,DLA:3,DCAA:4};const tipos=a=>[...new Set(a.map(x=>x.tipo))].sort((p,q)=>PR[p]-PR[q]).join(" / ");
+  if(lic.some(x=>x.tipo!=="LAS"&&!x.cond))inst.forEach(x=>{if(x.tipo==="LAS")x.norma+=" – vale só no porte não coberto pela LAU/LAC (art. 8º, par. único, Res. 03/2023)"});
   let level,label,detail;
-  if(dla.length&&dlaAny&&!lac.length&&!lau){level="ok";label="Dispensada de licenciamento (DLA)";detail="Consta no Anexo Único da Res. CONAM/DF 10/2017 para qualquer porte, observadas as condições descritas (ex.: drenagem oleosa, fora de APP)."}
-  else if(dla.length&&(lac.length||lau)){level="warn";label="Depende do porte";detail=`Dispensada (DLA) até o porte indicado; acima dele: ${lac.length?"LAC (Res. 02/2023)":"LAU (Res. 03/2023)"}.`}
-  else if(dla.length){level="warn";label="Dispensada até o porte indicado";detail="Acima do porte limite, o enquadramento (LAU, LAS ou trifásico) é definido pelo Brasília Ambiental por Parecer Técnico."}
-  else if(lac.length){level="bad";label="Licença por Adesão e Compromisso (LAC)";detail="Res. CONAM/DF 02/2023. Exige atender aos critérios do art. 2º (fora de APP, UC, declividade 25°–45° e área contaminada); caso contrário, LAU ou trifásico."}
-  else if(lau){level="bad";label="Licença Ambiental Única (LAU)";detail=`Res. CONAM/DF 03/2023, Anexo I (${lau}). Validade de 5 a 10 anos; o empreendedor pode optar pelo rito trifásico.`}
+  if(inst.length){
+    if(licU.some(x=>x.todos)){const t=licU.filter(x=>x.todos);level="bad";label=`${tipos(t)} – qualquer porte`;detail=`Licenciável em qualquer porte (${t.map(x=>x.norma).join("; ")}).`+(t.some(x=>x.tipo==="LAC")?" A LAC exige atender ao art. 2º da Res. 02/2023 (fora de APP, UC, declividade 25°–45° e área contaminada); se não atender, LAU ou trifásico.":"")}
+    else if(licU.length&&disp.length){level="warn";label="Depende do porte";detail=`Dispensada (${tipos(disp)}) na faixa de porte indicada; nas demais faixas: ${tipos(licU)}. Faixas não cobertas seguem as normas vigentes (art. 4º da Res. 03/2023 e art. 6º da Res. 02/2023), em regra o rito trifásico/bifásico.`}
+    else if(licU.length){level="bad";label=`${tipos(licU)} – conforme porte`;detail=`Licenciável. O instrumento depende do porte indicado; portes não previstos seguem as normas vigentes (art. 4º da Res. 03/2023), em regra o rito trifásico/bifásico ou definição por Parecer Técnico.`}
+    else if(disp.length&&disp.every(x=>x.todos)){level="ok";label=`Dispensada (${tipos(disp)})`;detail=disp.some(x=>x.tipo==="DCAA")?"Dispensada de licenciamento; a DCAA é emitida pela SEAGRI-DF (obrigatória no Anexo 2, facultativa no Anexo 1).":"Consta no Anexo Único da Res. CONAM/DF 10/2017 para qualquer porte, observadas as condições descritas (ex.: drenagem oleosa, fora de APP)."}
+    else if(disp.length){level="warn";label=`Dispensada (${tipos(disp)}) até o porte indicado`;detail="Acima do porte limite, não há enquadramento expresso: o Brasília Ambiental define o rito por Parecer Técnico."}
+    else if(["45","46","47"].includes(div)){level="info";label="Em regra não sujeita (há hipótese condicional)";detail="Para o comércio, a norma só alcança a situação excepcional indicada (ex.: farmácia que trate ou dê destinação final a resíduos de serviços de saúde). Sem ela, não exige licença ambiental."}
+    else{level="warn";label="Condicional – depende da operação";detail="A norma só se aplica na situação indicada; fora dela, a atividade não está listada como licenciável no DF."}
+    if(licC.length&&level!=="warn")detail+=` Há também enquadramento condicional (${licC.map(x=>x.cond).join("; ")}).`;
+  }
+  else if(c237.length&&cond237){level="warn";label="Condicional – depende da operação";detail="Só é licenciável se houver a condição indicada na coluna CONAMA 237 (ex.: armazenamento de produtos perigosos). Sem ela, não exige licença; com ela, o Brasília Ambiental define o rito por Parecer Técnico."}
   else if(c237.length){level="bad";label="Sujeita a licenciamento – rito por Parecer Técnico";detail="Não consta nos anexos do DF, mas a atividade está no Anexo 1 da CONAMA 237/97. O Brasília Ambiental define LAC, LAU, LAS ou LP/LI/LO (art. 5º das Res. 02 e 03/2023)."}
+  else if(ctf.codes.length){level="info";label="Não sujeita a licença – verificar CTF";detail="Não consta nos anexos do DF nem no Anexo 1 da CONAMA 237/97, então não exige licença ambiental. Pode, porém, exigir inscrição no CTF/APP (obrigação cadastral, não é licença)."}
   else{level="info";label="Não listada – em regra não sujeita";detail="Não consta nos anexos do DF nem no Anexo 1 da CONAMA 237/97. Em regra não exige licença ambiental; confirme a classificação de risco na REDESIM-DF."}
-  return{c,fmt:fmtCnae(c),dla,lac,lau,ctf,c237,level,label,detail}
+  if(notes.length)detail+=" "+notes.join(" ");
+  return{c,fmt:fmtCnae(c),inst,ctf,c237,level,label,detail}
 }
 function validaCNPJ(v){
   const s=String(v).toUpperCase().replace(/[^0-9A-Z]/g,"");if(s.length!==14||!/^\d{2}$/.test(s.slice(12))||/^(\d)\1{13}$/.test(s))return null;
@@ -398,7 +790,7 @@ function renderGeo(g,end){
 function tag(level,t){return`<span class="tag t-${level}">${esc(t)}</span>`}
 function renderRows(list){
   $("tbl").tBodies[0].innerHTML=list.map((x,i)=>{const a=x.a;
-    const dl=a.dla.map(d=>`<li>DLA item ${d[0]} – ${esc(d[1])} <b>(${esc(d[2])})</b></li>`).join("")+a.lac.map(l=>`<li>LAC – ${esc(l[0])}</li>`).join("")+(a.lau?`<li>LAU – Anexo I (${esc(a.lau)})</li>`:"");
+    const ORD={DLA:0,DCAA:1,LAS:2,LAC:3,LAU:4};const dl=[...a.inst].sort((p,q)=>ORD[p.tipo]-ORD[q.tipo]).map(x=>`<li><span class="tag t-${x.disp?"ok":"bad"}">${esc(x.tipo)}</span>${esc(x.d)} <b>(${esc(x.porte)})</b>${x.lim?`<div class="small">Faixas: ${esc(x.lim)}</div>`:""}${x.cond?`<div class="small"><b>Condição:</b> ${esc(x.cond)}</div>`:""}<div class="small">${esc(x.norma)}${x.ref?", "+esc(x.ref):""}</div></li>`).join("");
     const ctf=a.ctf.codes.length?a.ctf.codes.map(k=>`<div><b>${esc(k)}</b> ${esc(CTFD[k]||"")}</div>`).join(""):'<span class="small">Sem correspondência</span>';
     return`<tr class="${i===0&&x.principal?"princ":""}"><td><span class="code">${esc(a.fmt)}</span>${x.principal?" "+tag("info","principal"):""}<div class="small">${esc(x.d||"")}</div></td>
     <td>${tag(a.level,a.label)}<div class="small">${esc(a.detail)}</div>${dl?`<ul class="rules small">${dl}</ul>`:""}</td>
@@ -408,9 +800,9 @@ function renderRows(list){
 function renderVerdict(list,emp){
   const ls=list.map(x=>x.a.level);const anyBad=ls.includes("bad"),anyWarn=ls.includes("warn");const ctf=[...new Set(list.flatMap(x=>x.a.ctf.codes))];
   const cls=anyBad?"v-bad":anyWarn?"v-warn":"v-ok";
-  const head=anyBad?"Necessita de licenciamento ambiental":anyWarn?"Pode necessitar de licenciamento, conforme o porte":"Em princípio, dispensada de licenciamento ambiental";
+  const head=anyBad?"Necessita de licenciamento ambiental":anyWarn?"Pode necessitar de licenciamento, conforme o porte ou a operação":"Em princípio, dispensada de licenciamento ambiental";
   const lic=[...new Set(list.filter(x=>x.a.level==="bad").map(x=>x.a.label))];
-  let sub=lic.length?"Instrumento(s) indicado(s): "+lic.join(" · "):anyWarn?"Verifique a área útil/produção das atividades marcadas como “depende do porte”.":"Nenhuma atividade exige licença pelas normas consultadas.";
+  let sub=lic.length?"Instrumento(s) indicado(s): "+lic.join(" · "):anyWarn?"Verifique o porte (área útil/produção) ou a condição de operação das atividades marcadas em laranja.":"Nenhuma atividade exige licença pelas normas consultadas.";
   sub+=ctf.length?` · CTF/APP: possível inscrição (${ctf.join(", ")})`:" · CTF/APP: nenhuma correspondência direta";
   const uf=emp?.end?.uf;const fora=uf&&uf!=="DF"?`<div style="margin-top:8px">Atenção: a empresa está em ${esc(uf)}. As resoluções do CONAM/DF não se aplicam fora do Distrito Federal — use as normas do órgão ambiental de ${esc(uf)}.</div>`:"";
   const v=$("verdict");v.className="verdict "+cls;v.innerHTML=`<b>${esc(head)}</b><div style="margin-top:6px">${esc(sub)}</div>${fora}`;
@@ -452,7 +844,7 @@ $("mGo").addEventListener("click",async()=>{const txt=$("mCnaes").value;const li
   status("");await run({fonte:"",principal:items[0],secundarios:items.slice(1),end:cep?{cep,mun:"",uf}:{},razao:"Análise manual de CNAEs"})});
 function copy(t,msg){navigator.clipboard.writeText(t).then(()=>status(msg),()=>status("Não foi possível copiar."))}
 $("copy").onclick=()=>{if(!last)return;const e=last.emp;let t=`ENQUADRAMENTO AMBIENTAL – ${e.razao||""} ${e.cnpjFmt?"("+e.cnpjFmt+")":""}\n${$("verdict").innerText}\n\n`;
-  for(const x of last.list){const a=x.a;t+=`${a.fmt} ${x.d||""}${x.principal?" [principal]":""}\n  DF: ${a.label} – ${a.detail}\n`;a.dla.forEach(d=>t+=`   · DLA item ${d[0]}: ${d[1]} (${d[2]})\n`);a.lac.forEach(l=>t+=`   · LAC: ${l[0]}\n`);if(a.lau)t+=`   · LAU: Anexo I (${a.lau})\n`;
+  for(const x of last.list){const a=x.a;t+=`${a.fmt} ${x.d||""}${x.principal?" [principal]":""}\n  DF: ${a.label} – ${a.detail}\n`;a.inst.forEach(i=>t+=`   · ${i.tipo} (${i.norma}${i.ref?", "+i.ref:""}): ${i.d} – ${i.porte}${i.lim?" ["+i.lim+"]":""}${i.cond?" – condição: "+i.cond:""}\n`);
     t+=`  CONAMA 237: ${a.c237.join("; ")||"não listada"}\n  CTF/APP: ${a.ctf.codes.map(k=>k+" "+(CTFD[k]||"")).join("; ")||"sem correspondência"}${a.ctf.notes.length?" ("+a.ctf.notes.join("; ")+")":""}\n\n`}
   if(last.geo)t+=`Coordenada aproximada: ${last.geo.lat.toFixed(6)}, ${last.geo.lon.toFixed(6)} (precisão: ${last.geo.precisao}; fonte: ${last.geo.metodo})\n`;
   t+="\nTriagem automática – o enquadramento final cabe ao Brasília Ambiental (IBRAM).";copy(t,"Relatório copiado.")};
