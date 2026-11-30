@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enquadramento Ambiental por CNPJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/*
+VOICE: ferramenta técnica de triagem, sóbria, de órgão ambiental.
+IDEA: um "parecer de enquadramento" — ficha que resume a empresa e cada CNAE com seu veredito.
+PICTURE: o mapa com o pino da empresa e a tabela de vereditos coloridos por tipo de licença.
+COLOUR and TYPE: azul oxford, painéis brancos, magenta para o resultado; Red Hat.
+LAYOUT: faixa de busca no topo, ficha + mapa lado a lado, tabela de atividades abaixo.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#ffffff,#0f1a3a);--ink:light-dark(#0d1733,#e8ecf6);
+--muted:light-dark(#4a5677,#a6b0cc);--line:light-dark(#d5dbe8,#24305a);--band:#0b1f4b;--acc:#e0115f;
+--ok:light-dark(#0f7a4a,#46d39a);--warn:light-dark(#a35a00,#ffb547);--bad:light-dark(#b3123f,#ff6b93);--info:light-dark(#1d4fb8,#7ea6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.top{background:var(--band);color:#fff}
+.wrap{max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(28px,4vw,44px)}
+.top p{color:#c9d3ef;max-width:70ch;margin:.6em 0 1.2em}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+input,textarea,button,select{font:inherit;font-size:16px}
+input[type=text],textarea{border:2px solid transparent;border-radius:10px;padding:12px 14px;min-height:48px;background:#fff;color:#0d1733}
+#cnpj{flex:1 1 260px;font-size:20px;letter-spacing:.04em}
+button{min-height:48px;padding:0 20px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+.primary{background:var(--acc);color:#fff}
+.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+details.manual{margin-top:14px;color:#c9d3ef}
+details.manual summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.manual .grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.manual textarea{width:100%;min-height:110px}
+#status{min-height:1.6em;margin-top:12px;color:#ffd6e5}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font-size:22px;margin-bottom:12px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.verdict{border-radius:14px;padding:18px 20px;margin-bottom:20px;color:#fff;background:var(--band)}
+.verdict b{font-family:"Red Hat Display";font-size:clamp(22px,3vw,30px);display:block;line-height:1.15}
+.verdict.v-bad{background:#9b0e44}.verdict.v-warn{background:#8a4b00}.verdict.v-ok{background:#0d5c3a}
+.fig{position:relative;min-height:340px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#map{position:absolute;inset:0}
+.coord{font-family:"Red Hat Display";font-size:clamp(20px,2.6vw,28px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.small{font-size:14px;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a,.links button{font-size:14px;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:transparent}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.code{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;margin:0 4px 4px 0;white-space:nowrap}
+.t-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.t-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.t-bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.t-info{background:color-mix(in srgb,var(--info) 16%,transparent);color:var(--info)}
+ul.rules{margin:6px 0 0;padding-left:18px}ul.rules li{margin-bottom:4px}
+.ctf{font-size:14px}.ctf b{white-space:nowrap}
+.notes{columns:2 320px;column-gap:28px}.notes p{break-inside:avoid;margin:0 0 12px}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
+.princ td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+#out{display:none}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.manual .grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+@media print{.top form,.manual,.links,#map{display:none}.top{background:none;color:#000}.band{padding:12px}.card{break-inside:avoid}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>Enquadramento ambiental a partir do CNPJ</h1>
+  <p>Informe o CNPJ: o sistema busca o cartão CNPJ (dados públicos da Receita Federal), cruza cada CNAE com as normas do DF e a Resolução CONAMA 237/97, sugere os códigos do CTF/APP do IBAMA e localiza o CEP no mapa.</p>
+  <form id="f" autocomplete="off">
+    <input type="text" id="cnpj" inputmode="text" placeholder="00.000.000/0000-00" aria-label="CNPJ" maxlength="18">
+    <button class="primary" id="go" type="submit">Consultar</button>
+  </form>
+  <details class="manual"><summary>Sem acesso às APIs? Cole o Cartão CNPJ ou informe os CNAEs e o CEP</summary>
+    <div class="grid2">
+      <textarea id="mCnaes" placeholder="Cole aqui o texto do Cartão CNPJ (Ctrl+A / Ctrl+C no comprovante da Receita) ou um CNAE por linha. O primeiro CNAE é tratado como principal.&#10;Ex.: 20.62-2-00 Fabricação de produtos de limpeza"></textarea>
+      <div style="display:grid;gap:10px;align-content:start">
+        <input type="text" id="mCep" placeholder="CEP (opcional)" inputmode="numeric">
+        <button class="ghost" id="mGo" type="button">Analisar CNAEs</button>
+      </div>
+    </div>
+  </details>
+  <div id="status" role="status" aria-live="polite"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div id="placeholder" class="empty">Digite um CNPJ acima para gerar o enquadramento.</div>
+  <div id="out">
+    <div id="verdict" class="verdict"></div>
+    <div class="grid">
+      <section class="card"><h2>Cartão CNPJ</h2><dl id="emp"></dl><p class="small" id="src"></p></section>
+      <section class="card"><h2>Localização aproximada</h2>
+        <div id="geo"></div>
+        <div class="fig" style="margin-top:12px"><div id="map"></div></div>
+      </section>
+    </div>
+    <section class="card" style="margin-top:20px"><h2>Atividades e enquadramento</h2>
+      <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>CNAE</th><th>Licenciamento no DF</th><th>CONAMA 237/97</th><th>CTF/APP – IBAMA (possíveis)</th></tr></thead><tbody></tbody></table></div>
+      <div class="links"><button type="button" id="copy">Copiar relatório</button><button type="button" id="print">Imprimir / PDF</button></div>
+    </section>
+    <section class="card" style="margin-top:20px"><h2>Como ler este resultado</h2><div class="notes">
+      <p><b>Triagem, não licença.</b> O enquadramento final é do Brasília Ambiental (IBRAM) e depende do porte real (área útil, produção), da localização (APP, Unidade de Conservação, ZEE-DF, área contaminada) e do processo produtivo — não só do CNAE.</p>
+      <p><b>Ordem de análise.</b> DLA (Res. CONAM/DF 10/2017) → LAC (Res. 02/2023) → LAU (Res. 03/2023) → LAS (Res. 01/2018, residual) → DCAA para atividades rurais (Res. 11/2017 e 02/2018). Fora dos anexos, vale a CONAMA 237/97: o órgão define o rito por Parecer Técnico.</p>
+      <p><b>Dispensa não é isenção total.</b> A DLA não dispensa outorga de água (ADASA), autorização de supressão de vegetação, PGRS e demais licenças (art. 5º da Res. 10/2017). Na DLA o órgão não emite declaração: a dispensa decorre da própria norma.</p>
+      <p><b>LAC.</b> Só cabe se o empreendimento não estiver em APP, UC, área com declividade entre 25° e 45° ou área contaminada (art. 2º da Res. 02/2023).</p>
+      <p><b>CTF/APP é independente do licenciamento.</b> Quem exerce atividade do Anexo I da IN IBAMA 13/2021 (Anexo VIII da Lei 6.938/81) deve se inscrever no CTF/APP e pode dever TCFA (no DF, GRU única com a TCFA-DF), mesmo que dispensado de licença. Os códigos aqui são candidatos: confirme na Ficha Técnica de Enquadramento (FTE) de cada código.</p>
+      <p><b>Coordenadas.</b> Obtidas por geocodificação do CEP/endereço; no DF muitos CEPs são de quadra ou genéricos, então a precisão indicada pode ser de rua, bairro ou cidade. Use como referência, não como coordenada de projeto.</p>
+      <p><b>Lei Geral do Licenciamento (Lei 15.190/2025).</b> As modalidades LAC e LAU agora também têm base em lei federal; as listas do DF continuam sendo a referência para o enquadramento local.</p>
+    </div></section>
+  </div>
+</div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/*ENGINE-START*/
+// ---------- Base normativa ----------
+// DLA – Res. CONAM/DF 10/2017, Anexo Único: [item, descrição, porte, prefixos CNAE]
+const DLA=[
+[3,"Transporte de RCC e volumosos por transportador cadastrado","Qualquer",["3811"]],
+[4,"Comércio de peças reutilizáveis de veículos, com galpão e piso impermeável","Área útil ≤ 2.000 m²",["4530704"]],
+[5,"Pontos de coleta e transbordo cobertos, piso impermeável, pós-consumo sem descaracterização","Qualquer",["3811","4687"]],
+[6,"Reciclagem de vidro, plástico e pneus (tratamento primário)","Área útil ≤ 5.000 m²",["3832","3839"]],
+[7,"Reciclagem de aparas, papel e papelão (tratamento primário)","Área útil ≤ 5.000 m²",["3839"]],
+[8,"Compostagem de resíduos em área rural","Conforme área útil",["3821"]],
+[9,"Bares, padarias, açougues, restaurantes e casas noturnas","Qualquer",["5611","5612","5620","4721102","4721103","4722901","1091102","9329801"]],
+[10,"Comércio, manutenção e reparo de veículos, oficinas e lubrificação, com drenagem oleosa","Qualquer",["4511","4512","4520","4530","4541","4542","4543"]],
+[11,"Lava-jato de veículos leves, caminhões e ônibus, com drenagem oleosa","Qualquer",["4520005"]],
+[12,"Edificações em parcelamentos de solo licenciados","Qualquer",["4120"]],
+[14,"Edificações em terreno consolidado no perímetro urbano, com infraestrutura completa","Qualquer",["4120"]],
+[15,"Estacionamento com rede de drenagem aprovada pela NOVACAP","Qualquer",["5223"]],
+[16,"Terraplanagem fora de APP e reserva legal","Até 100 m³",["4313"]],
+[17,"Energia solar em áreas sem vegetação nativa ou em edifícios","Qualquer (somente solar)",["3511501","4321500"]],
+[18,"Fabricação de fertilizantes por mistura de compostos","≤ 5.000 m²",["2013"]],
+[19,"Bebida artesanal, efluente em fossa séptica, sem lançamento em corpo hídrico","≤ 60.000 L/ano",["1111","1112","1113","1122"]],
+[20,"Canos, tubos, mangueiras e mangotes de borracha","≤ 1.000 m²",["2219"]],
+[21,"Outros artefatos de borracha","≤ 5.000 m²",["2219"]],
+[22,"Cosméticos, perfumaria e higiene sem efluente líquido de produção","≤ 2.000 m²",["2063"]],
+[23,"Fabricação de velas","≤ 1.000 m²",["3299006"]],
+[24,"Artefatos de couro e peles já tratados","≤ 2.500 m²",["1521","1529"]],
+[25,"Estruturas de madeira e artigos de carpintaria","Qualquer",["1622"]],
+[26,"Chapas aglomeradas/prensadas e madeira compensada","≤ 2.501 m²",["1621"]],
+[27,"Serrarias e produtos de lâminas de madeira","≤ 2.501 m²",["1610"]],
+[28,"Carrocerias e capotas de plástico reforçado com fibra de vidro","≤ 1.000 m²",["2930"]],
+[29,"Peças e acessórios de cabines e carrocerias (exceto borracha, vidro, plástico, elétrica)","≤ 5.000 m²",["2930","2949"]],
+[30,"Peças e acessórios para equipamentos de energia elétrica","≤ 1.000 m²",["2731","2732","2733"]],
+[31,"Transformadores de transmissão e distribuição","≤ 1.000 m²",["2710"]],
+[32,"Processamento de grãos e afins","Área de processamento ≤ 1.000 m²",["1061","1069"]],
+[33,"Balas, caramelos, bombons, chocolates e gomas, em área urbana","≤ 1.000 m²",["1093"]],
+[34,"Fabricação de farinhas","Área de processamento ≤ 1.000 m²",["1062","1063","1064"]],
+[35,"Panificados em geral","≤ 500 m²",["1091"]],
+[36,"Massas alimentícias e biscoitos","≤ 500 m²",["1092","1094"]],
+[37,"Alimentos conservados","≤ 1.000 m²",["1031","1032","1033"]],
+[38,"Refeições preparadas industrialmente","≤ 1.000 m²",["1096"]],
+[39,"Especiarias e condimentos","≤ 1.000 m²",["1095"]],
+[40,"Artigos de plástico reforçado com fibra de vidro","≤ 1.000 m²",["2229"]],
+[41,"Embalagens e artefatos plásticos (moldagem termoplástica)","≤ 5.000 m²",["2222","2229"]],
+[42,"Regeneração física de plástico","≤ 1.000 m²",["3832"]],
+[43,"Artigos plásticos para embalagem e acondicionamento","≤ 5.000 m²",["2222"]],
+[44,"Manilhas, canos, tubos e conexões plásticas","≤ 1.000 m²",["2223"]],
+[45,"Cerâmica, barro cozido e refratários, sem produtos florestais","≤ 1.000 m²",["2341","2342","2349"]],
+[46,"Aparelhamento de pedras e outros minerais não metálicos","Qualquer",["2391"]],
+[47,"Móveis de madeira sem produto florestal primário","≤ 5.000 m²",["3101"]],
+[48,"Móveis de material plástico","≤ 5.000 m²",["3103"]],
+[49,"Móveis de metal ou com predominância metálica","≤ 1.000 m²",["3102"]],
+[50,"Móveis sem espuma e sem pintura, verniz ou tratamento químico","≤ 5.000 m²",["3101","3103"]],
+[51,"Fabricação, montagem e acabamento de artigos diversos de mobiliário","≤ 1.000 m²",["3104"]],
+[52,"Corte, dobra e montagem de papel, papelão e cartolina","≤ 5.000 m²",["1731","1732","1733","1741","1742","1749"]],
+[53,"Artigos de papel, papelão, cartolina e cartão para revestimento","≤ 5.000 m²",["1749"]],
+[54,"Papel a partir de aparas ou reaproveitamento","≤ 1.000 m²",["1721"]],
+[55,"Vestuário, acessórios, calçados e componentes","Qualquer",["14","1531","1532","1533","1539","1540"]],
+[56,"Impressão de jornais, livros e material escolar com CTP","≤ 5.000 m²",["1811"]],
+[57,"Impressão industrial, comercial e propaganda com CTP","≤ 5.000 m²",["1812","1813"]],
+[58,"Impressão offset em papel, papelão e outros materiais com CTP","≤ 5.000 m²",["1813","1821","1822"]],
+[59,"Caldeiras geradoras de vapor","≤ 1.000 m²",["2522"]],
+[60,"Máquinas motrizes não elétricas, exceto motores a combustão","≤ 5.000 m²",["2811","2812","2813","2814","2815"]],
+[61,"Montagem de máquinas, aparelhos e equipamentos diversos","≤ 5.000 m²",["282","283","284","285","286"]],
+[62,"Montagem de máquinas e equipamentos industriais","≤ 5.000 m²",["282","286"]],
+[63,"Máquinas e utensílios para escritório, exceto eletrônicos","≤ 1.000 m²",["2829"]],
+[64,"Corte, dobra e confecção de artefatos metálicos, sem tratamento físico-químico","≤ 5.000 m²",["2511","2512","2599"]],
+[65,"Artefatos metálicos para escritório, uso pessoal e doméstico","≤ 1.000 m²",["2592","2593"]],
+[66,"Embalagens metálicas de reaproveitamento, sem reciclagem","≤ 1.000 m²",["2591"]],
+[67,"Ferramentas, sem galvanoplastia","≤ 1.000 m²",["2543"]],
+[68,"Tanques, reservatórios e recipientes metálicos, sem galvanoplastia","≤ 1.000 m²",["2521"]],
+[69,"Passamanaria, tapeçaria, cordoaria, estopa e sacaria","≤ 1.000 m²",["1351","1352","1353","1354","1359"]],
+[70,"Fiação artesanal","≤ 1.000 m²",["1311","1312","1313","1314"]],
+[71,"Aparelhos e instrumentos de ótica e fotográficos","≤ 1.000 m²",["2670"]],
+[72,"Fabricação de brinquedos","≤ 1.000 m²",["3240"]],
+[73,"Instrumentos para serviços de saúde, sem reagentes, resinas ou radiação","≤ 5.000 m²",["3250","2660"]],
+[74,"Roupas profissionais e EPIs","≤ 5.000 m²",["1412","3292"]],
+[75,"Seringas, agulhas e materiais de medicina, odontologia e laboratório","≤ 5.000 m²",["3250"]],
+[76,"Lavanderia, exceto com percloroetileno ou equivalente","Qualquer",["9601"]],
+[77,"Reparo de equipamentos de informática, comunicação e objetos pessoais/domésticos","Qualquer",["9511","9512","9521","9529","3312"]],
+[78,"Turismo rural com efluente em fossa séptica","Área útil até 4 ha",["5590","7990"]],
+[82,"Estações transformadoras em baixa tensão, urbanas e rurais","Qualquer",["3514","4221902"]],
+[83,"Subestações de energia até 138 kV","Qualquer",["3512","3514","4221902"]],
+[84,"Iluminação pública urbana e rural","Qualquer",["4321","4221902"]],
+[85,"Linhas de distribuição até 138 kV","Qualquer",["3514","4221902"]],
+[91,"Manutenção de sistemas de água, esgoto e águas pluviais","Qualquer",["3600","3701","3702","4222"]],
+[93,"Redes coletoras de esgoto fora de APP e UCs (exceto APA)","Qualquer",["3701","4222"]],
+[95,"Redes de distribuição de água fora de APP e UCs (exceto APA)","Qualquer",["3600","4222"]],
+[108,"Sinalização horizontal e vertical","Qualquer",["4211102"]],
+[110,"Recapeamento e restauração de pavimentos","Qualquer",["4211"]],
+[111,"Pavimentação e acostamento, sem remoção de população","Qualquer",["4211","4213"]],
+[116,"Implantação e reparo de calçadas e ciclovias","Qualquer",["4211","4213"]],
+[120,"Desenvolvimento de software, consultoria e reparo de equipamentos de TI","Qualquer",["62","631","9511"]],
+[121,"Estação Rádio Base","Qualquer",["61"]],
+[122,"Serviço Limitado Privado","Qualquer",["61"]],
+[123,"Transporte rodoviário de cargas em geral, exceto perigosas","Qualquer",["4930201","4930202","4930204"]]
+];
+// LAC – Res. CONAM/DF 02/2023 (Anexos I e II)
+const LAC=[
+["Fabricação de artefatos de concreto, cimento, fibrocimento, gesso e materiais semelhantes",["2330"]],
+["Dosadora de concreto",["2330305"]],
+["Fabricação de tanques, reservatórios metálicos e caldeiras para aquecimento central",["2521"]],
+["Fabricação de caldeiras geradoras de vapor, exceto para aquecimento central e para veículos",["2522"]],
+["Coleta de resíduos perigosos",["3812"]],
+["Comércio atacadista de produtos químicos e petroquímicos, exceto agroquímicos",["4684"]],
+["Comércio varejista de combustíveis para veículos automotores",["4731"]],
+["Transporte rodoviário de produtos perigosos",["4930203"]],
+["Armazenamento de produtos perigosos",["5211"]],
+["Terraplanagem (acima do porte dispensado)",["4313"]],
+["Centros de triagem de resíduos sólidos urbanos",["3811","3839"]],
+["Aproveitamento térmico / coprocessamento excepcional de resíduos",["3822"]],
+["Recuperação de área degradada e alterada",["3900"]],
+["Regularização/criação de imóveis urbanos isolados (pontas de quadra, becos ou assemelhados)",["4110"]],
+["Marinas, clubes náuticos e garagens náuticas de uso coletivo",["9312","9319"]],
+["Coleta, captura, manejo e resgate de fauna",["0170"]]
+];
+// LAU – Res. CONAM/DF 03/2023, Anexo I (faixas de classes CNAE, 4 dígitos)
+const LAU_RANGES=[["0151","0322","pecuária e aquicultura"],["0810","0899","extração mineral"],["1011","1220","alimentos, bebidas e fumo"],["1510","1510","curtimento de couros"],["1610","1610","desdobramento de madeira"],["1710","1749","papel e celulose"],["1921","1922","derivados de petróleo"],["2011","2099","produtos químicos"],["2110","2123","farmoquímicos e farmacêuticos"],["2211","2229","borracha e plástico"],["2311","2399","minerais não metálicos"],["2411","2599","metalurgia e produtos de metal"],["2610","3099","máquinas, equipamentos e veículos"],["3240","3240","brinquedos"],["3292","3292","equipamentos de segurança"],["3511","3512","geração e transmissão de energia"],["3530","3530","vapor e ar condicionado"],["3900","3900","descontaminação"],["4731","4731","postos de combustíveis"],["4940","4940","transporte dutoviário"]];
+const LAU_SUB=[["9603302","serviços de cremação"]];
+// CTF/APP – IN IBAMA 13/2021, Anexo I (código → descrição)
+const CTFD={"1-1":"Pesquisa mineral com guia de utilização","1-2":"Lavra a céu aberto, com ou sem beneficiamento","1-3":"Lavra subterrânea","1-5":"Perfuração de poços e produção de petróleo e gás natural","1-6":"Pesquisa mineral sem guia de utilização",
+"2-1":"Beneficiamento de minerais não metálicos, não associado à extração","2-2":"Fabricação de produtos minerais não metálicos (cerâmica, cimento, gesso, vidro e similares)",
+"3-1":"Fabricação de aço e produtos siderúrgicos","3-2":"Fundidos de ferro e aço, forjados, arames, relaminados","3-3":"Metalurgia dos metais não ferrosos","3-4":"Laminados, ligas e artefatos de metais não ferrosos","3-7":"Metalurgia de metais preciosos","3-9":"Estruturas metálicas","3-10":"Artefatos de ferro, aço e metais não ferrosos","3-11":"Têmpera, cementação e tratamento de superfície",
+"4-1":"Fabricação de máquinas, aparelhos, peças, utensílios e acessórios","5-1":"Pilhas, baterias e acumuladores","5-2":"Material elétrico, eletrônico, telecomunicações e informática","5-3":"Aparelhos elétricos e eletrodomésticos",
+"6-1":"Veículos rodoviários e ferroviários, peças e acessórios","6-2":"Aeronaves","6-3":"Embarcações e estruturas flutuantes",
+"7-1":"Serraria e desdobramento de madeira","7-2":"Preservação de madeira","7-3":"Chapas e placas de madeira aglomerada, prensada e compensada","7-4":"Estruturas de madeira e móveis",
+"8-1":"Celulose e pasta mecânica","8-2":"Papel e papelão","8-3":"Artefatos de papel, papelão, cartolina e cartão",
+"9-3":"Laminados e fios de borracha","9-4":"Espuma e artefatos de borracha","9-6":"Pneumáticos","9-7":"Recondicionamento de pneumáticos",
+"10-2":"Curtimento e preparações de couros e peles","10-3":"Artefatos diversos de couros e peles",
+"11-1":"Beneficiamento de fibras têxteis","11-2":"Fabricação e acabamento de fios e tecidos","11-3":"Tingimento, estamparia e acabamentos em vestuário e tecidos","11-4":"Calçados e componentes",
+"12-1":"Laminados plásticos","12-2":"Artefatos de material plástico","13-1":"Cigarros, charutos e beneficiamento do fumo","14-1":"Usinas de produção de concreto","14-2":"Usinas de produção de asfalto",
+"15-1":"Produção de substâncias e fabricação de produtos químicos","15-2":"Derivados de petróleo, rochas betuminosas e madeira","15-3":"Combustíveis não derivados de petróleo","15-4":"Óleos, gorduras, ceras e óleos essenciais","15-5":"Resinas, fibras sintéticas e borracha sintética","15-6":"Pólvora, explosivos e artigos pirotécnicos","15-9":"Preparados de limpeza, desinfetantes, inseticidas","15-10":"Tintas, vernizes, impermeabilizantes e solventes","15-11":"Fertilizantes e agroquímicos","15-12":"Produtos farmacêuticos e veterinários","15-13":"Sabões, detergentes e velas","15-14":"Perfumarias e cosméticos","15-15":"Álcool etílico, metanol e similares","15-22":"Saneantes de uso domissanitário",
+"16-1":"Beneficiamento, moagem, torrefação e fabricação de produtos alimentares","16-2":"Matadouros, abatedouros, frigoríficos","16-3":"Fabricação de conservas","16-4":"Pescados e conservas de pescados","16-5":"Leite e derivados","16-6":"Açúcar","16-7":"Refino de óleos e gorduras vegetais","16-8":"Manteiga, cacau, gorduras animais","16-9":"Fermentos e leveduras","16-10":"Rações e alimentos para animais","16-11":"Vinhos e vinagre","16-12":"Cervejas, chopes e maltes","16-13":"Bebidas não alcoólicas e águas minerais","16-14":"Bebidas alcoólicas",
+"17-1":"Produção de energia termoelétrica","17-4":"Destinação de esgotos sanitários e resíduos sólidos urbanos","17-6":"Recuperação de áreas contaminadas ou degradadas","17-7":"Tratamento de esgoto sanitário","17-8":"Estações de tratamento de água","17-9":"Transmissão de energia elétrica","17-10":"Geração de energia hidrelétrica","17-12":"Aplicação de agrotóxicos e afins","17-15":"Controle de pragas domésticas com produtos químicos","17-17":"Distribuição de energia elétrica","17-52":"Geração de energia eólica","17-58":"Disposição final de resíduos sólidos","17-59":"Tratamento de resíduos sólidos","17-60":"Reciclagem de resíduos sólidos",
+"18-1":"Transporte de cargas perigosas","18-2":"Transporte por dutos","18-3":"Marinas, portos e aeroportos","18-5":"Depósitos de produtos químicos e perigosos","18-6":"Comércio de combustíveis e derivados de petróleo","18-7":"Comércio de produtos químicos e perigosos","18-11":"Transporte de produtos florestais","18-15":"Transporte ferroviário","18-18":"Comércio de fertilizantes","18-21":"Operação de rodovia","18-27":"Transporte aquaviário","18-54":"Comércio de GLP","18-66":"Comércio de agrotóxicos","18-70":"Importação de pneus e similares","18-74":"Transporte de resíduos perigosos","18-80":"Depósito de resíduos perigosos",
+"19-1":"Complexos turísticos e de lazer, inclusive parques temáticos",
+"20-1":"Silvicultura","20-2":"Exploração de madeira, lenha e subprodutos florestais","20-4":"Criação e exploração de fauna exótica e silvestre","20-6":"Exploração de recursos aquáticos vivos","20-17":"Atividade agrícola e pecuária","20-23":"Criação comercial de fauna","20-25":"Jardim zoológico","20-32":"Comércio de materiais de construção com subprodutos florestais (até 100 m³/ano)","20-33":"Comércio atacadista de madeira e subprodutos florestais","20-34":"Comércio varejista de madeira e subprodutos florestais","20-50":"Comércio de móveis de madeira nativa","20-52":"Comércio de móveis de painéis (MDF, compensado)","20-54":"Aquicultura","20-63":"Coleta de produtos florestais não madeireiros","20-65":"Revenda de animais vivos (fauna)","20-75":"Consumo de lenha/carvão – restaurante e pizzaria",
+"21-1":"Reparação de aparelhos de refrigeração","21-4":"Análises laboratoriais","21-26":"Mercúrio para amálgama dentário","21-29":"Troca de óleo lubrificante (CONAMA 362/2005)",
+"22-1":"Rodovias, ferrovias, hidrovias, metropolitanos","22-2":"Barragens e diques","22-7":"Obras de arte","22-8":"Outras construções","22-9":"Sondagem e perfuração de poços tubulares"};
+// CNAE (prefixo) → códigos CTF candidatos (vence o prefixo mais longo) e observação
+const CTF=[
+["05",["1-2","1-3"]],["06",["1-5"]],["07",["1-2","1-3"]],["08",["1-2"]],["0990",["1-1","1-6"]],
+["011",["20-17"]],["012",["20-17"]],["013",["20-17"]],["014",["20-17"]],["015",["20-17"]],["0159",["20-4","20-23"],"se fauna silvestre/exótica"],["0161",["17-12"],"se aplicação de agrotóxicos"],["016",["20-17"]],["017",["20-4"]],
+["021",["20-1"]],["022",["20-2"]],["023",["20-63"]],["031",["20-6"]],["032",["20-54"]],
+["10",["16-1"]],["101",["16-2"]],["1020",["16-4"]],["103",["16-3"]],["104",["15-4","16-7"]],["105",["16-5"]],["1066",["16-10"]],["107",["16-6"]],["1093",["16-8","16-1"]],["1099",["16-1","16-9"]],
+["1111",["16-14"]],["1112",["16-11"]],["1113",["16-12"]],["112",["16-13"]],["12",["13-1"]],
+["131",["11-1","11-2"]],["132",["11-2"]],["133",["11-3"]],["134",["11-3"]],["135",["11-2"]],["14",[],"confecção sem tingimento/estamparia não consta no Anexo I; com tingimento → 11-3"],
+["151",["10-2"]],["152",["10-3"]],["153",["11-4"]],["154",["11-4"]],
+["161",["7-1"]],["1621",["7-3"]],["1622",["7-4"]],["1623",["7-4"]],["1629",["7-4"]],
+["171",["8-1"]],["172",["8-2"]],["173",["8-3"]],["174",["8-3"]],
+["19",["15-2"]],["1931",["15-15","15-3"]],["1932",["15-3"]],
+["201",["15-1"]],["2013",["15-11"]],["202",["15-1"]],["203",["15-5"]],["204",["15-5"]],["205",["15-11"]],["2061",["15-13"]],["2062",["15-9","15-22"]],["2063",["15-14"]],["207",["15-10"]],["209",["15-1"]],["2092",["15-6"]],
+["21",["15-12"]],
+["2211",["9-6"]],["2212",["9-7"]],["2219",["9-4","9-3"]],["2221",["12-1"]],["222",["12-2"]],
+["23",["2-2"]],["2391",["2-1"]],["2330305",["14-1"]],
+["241",["3-1"]],["242",["3-1"]],["243",["3-1"]],["244",["3-3","3-4"]],["2441",["3-3"]],["245",["3-2"]],["2451",["3-2"]],["251",["3-9"]],["252",["3-10"]],["253",["3-2"]],["2539",["3-11"]],["254",["3-10"]],["255",["3-10"]],["259",["3-10"]],
+["26",["5-2"]],["27",["5-3"]],["272",["5-1"]],["273",["5-2"]],["271",["5-2"]],
+["28",["4-1"]],["29",["6-1"]],["301",["6-3"]],["303",["6-1"]],["304",["6-2"]],["305",["6-1"]],["309",["6-1"]],
+["3101",["7-4"]],["3102",["3-10"]],["3103",["12-2","7-4"]],["3104",["9-4","12-2"]],["321",["3-7"]],["3240",["12-2"]],["3299006",["15-13"]],
+["3314707",["21-1"]],["3315",["6-3"]],
+["3511",["17-1","17-10","17-52"],"conforme a fonte de geração"],["3512",["17-9"]],["3514",["17-17"]],["352",["18-2"]],["3530",["17-1"]],
+["36",["17-8"]],["37",["17-7"]],["3811",["17-4"]],["3812",["18-74"]],["3821",["17-58","17-59"]],["3822",["17-59","17-58"]],["383",["17-60"]],["39",["17-6"]],
+["4211",["22-1"]],["4212",["22-7"]],["4213",["22-1"]],["4222",["22-8"]],["4291",["22-8"]],["4292",["22-8"]],["4299",["22-8"]],["4399105",["22-9"]],["4322302",["21-1"]],
+["4520005",["21-29"],"se houver troca de óleo"],["4520001",["21-29"],"se houver troca de óleo"],
+["4671",["20-33"]],["4681",["18-6"]],["4682",["18-54"]],["4683",["18-18","18-66"]],["4684",["18-7"]],["4687",["17-60"],"conforme operação com resíduos"],
+["4731",["18-6"]],["4732",["18-6"]],["4784",["18-54"]],["4744",["20-32","20-34"],"se comercializa madeira/subprodutos florestais"],["4754",["20-50","20-52"],"se móveis de madeira"],["4789004",["20-65"]],
+["4911",["18-15"]],["4930203",["18-1"]],["4930202",["18-1"],"somente se transportar cargas perigosas"],["4930201",["18-1"],"somente se transportar cargas perigosas"],["494",["18-2"]],["50",["18-27"]],
+["5211",["18-5"],"se armazenar produtos químicos/perigosos"],["5222",["18-21"]],["5231",["18-3"]],["5240",["18-3"]],
+["5611",[],"lenha/carvão em forno → 20-75"],["7120",["21-4"]],["8122",["17-15"]],["8630504",["21-26"],"se usar amálgama de mercúrio"],
+["9103",["20-25"]],["9321",["19-1"]],["9521",["21-1"],"se reparar refrigeração"]
+];
+// CONAMA 237/97, Anexo 1 – grupo por categoria CTF
+const C237={1:"Extração e tratamento de minerais",2:"Indústria de produtos minerais não metálicos",3:"Indústria metalúrgica",4:"Indústria mecânica",5:"Indústria de material elétrico, eletrônico e comunicações",6:"Indústria de material de transporte",7:"Indústria de madeira",8:"Indústria de papel e celulose",9:"Indústria de borracha",10:"Indústria de couros e peles",11:"Indústria têxtil, de vestuário, calçados e artefatos de tecidos",12:"Indústria de produtos de matéria plástica",13:"Indústria do fumo",14:"Indústrias diversas",15:"Indústria química",16:"Indústria de produtos alimentares e bebidas",17:"Serviços de utilidade",18:"Transporte, terminais e depósitos",19:"Turismo",20:"Atividades agropecuárias / uso de recursos naturais",22:"Obras civis"};
+const C237_EXTRA=[["4110","Atividades diversas – parcelamento do solo (se houver)"]];
+
+function onlyCnae(s){return String(s||"").replace(/\D/g,"").slice(0,7)}
+function fmtCnae(c){c=onlyCnae(c);return c.length===7?`${c.slice(0,2)}.${c.slice(2,4)}-${c.slice(4,5)}/${c.slice(5)}`:c}
+function starts(c,ps){return ps.some(p=>c.startsWith(p))}
+function ctfFor(c){let best=-1,hits=[];for(const r of CTF){if(c.startsWith(r[0])){if(r[0].length>best){best=r[0].length;hits=[r]}else if(r[0].length===best)hits.push(r)}}
+  const codes=[...new Set(hits.flatMap(h=>h[1]))];const notes=hits.map(h=>h[2]).filter(Boolean);return{codes,notes}}
+function lauFor(c){const cl=c.slice(0,4);const r=LAU_RANGES.find(([a,b])=>cl>=a&&cl<=b);if(r)return r[2];const s=LAU_SUB.find(([p])=>c.startsWith(p));return s?s[1]:null}
+function analyze(code){
+  const c=onlyCnae(code);
+  const dla=DLA.filter(d=>starts(c,d[3]));const lac=LAC.filter(l=>starts(c,l[1]));const lau=lauFor(c);
+  const ctf=ctfFor(c);const cats=[...new Set(ctf.codes.map(k=>+k.split("-")[0]))];
+  let c237=cats.map(k=>C237[k]).filter(Boolean);for(const[p,t]of C237_EXTRA)if(c.startsWith(p))c237.push(t);c237=[...new Set(c237)];
+  const dlaAny=dla.some(d=>/^Qualquer/.test(d[2]));
+  let level,label,detail;
+  if(dla.length&&dlaAny&&!lac.length&&!lau){level="ok";label="Dispensada de licenciamento (DLA)";detail="Consta no Anexo Único da Res. CONAM/DF 10/2017 para qualquer porte, observadas as condições descritas (ex.: drenagem oleosa, fora de APP)."}
+  else if(dla.length&&(lac.length||lau)){level="warn";label="Depende do porte";detail=`Dispensada (DLA) até o porte indicado; acima dele: ${lac.length?"LAC (Res. 02/2023)":"LAU (Res. 03/2023)"}.`}
+  else if(dla.length){level="warn";label="Dispensada até o porte indicado";detail="Acima do porte limite, o enquadramento (LAU, LAS ou trifásico) é definido pelo Brasília Ambiental por Parecer Técnico."}
+  else if(lac.length){level="bad";label="Licença por Adesão e Compromisso (LAC)";detail="Res. CONAM/DF 02/2023. Exige atender aos critérios do art. 2º (fora de APP, UC, declividade 25°–45° e área contaminada); caso contrário, LAU ou trifásico."}
+  else if(lau){level="bad";label="Licença Ambiental Única (LAU)";detail=`Res. CONAM/DF 03/2023, Anexo I (${lau}). Validade de 5 a 10 anos; o empreendedor pode optar pelo rito trifásico.`}
+  else if(c237.length){level="bad";label="Sujeita a licenciamento – rito por Parecer Técnico";detail="Não consta nos anexos do DF, mas a atividade está no Anexo 1 da CONAMA 237/97. O Brasília Ambiental define LAC, LAU, LAS ou LP/LI/LO (art. 5º das Res. 02 e 03/2023)."}
+  else{level="info";label="Não listada – em regra não sujeita";detail="Não consta nos anexos do DF nem no Anexo 1 da CONAMA 237/97. Em regra não exige licença ambiental; confirme a classificação de risco na REDESIM-DF."}
+  return{c,fmt:fmtCnae(c),dla,lac,lau,ctf,c237,level,label,detail}
+}
+function validaCNPJ(v){
+  const s=String(v).toUpperCase().replace(/[^0-9A-Z]/g,"");if(s.length!==14||!/^\d{2}$/.test(s.slice(12))||/^(\d)\1{13}$/.test(s))return null;
+  const val=ch=>ch.charCodeAt(0)-48;
+  const dv=(base,w)=>{let t=0;for(let i=0;i<base.length;i++)t+=val(base[i])*w[i];const r=t%11;return r<2?0:11-r};
+  const w1=[5,4,3,2,9,8,7,6,5,4,3,2],w2=[6,5,4,3,2,9,8,7,6,5,4,3,2];
+  const d1=dv(s.slice(0,12),w1),d2=dv(s.slice(0,12)+d1,w2);return(+s[12]===d1&&+s[13]===d2)?s:null}
+/*ENGINE-END*/
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const status=t=>{$("status").textContent=t};
+let map,marker,last=null;
+
+function maskCNPJ(v){const s=v.toUpperCase().replace(/[^0-9A-Z]/g,"").slice(0,14);let o="";for(let i=0;i<s.length;i++){if(i===2||i===5)o+=".";if(i===8)o+="/";if(i===12)o+="-";o+=s[i]}return o}
+$("cnpj").addEventListener("input",e=>{e.target.value=maskCNPJ(e.target.value)});
+
+async function getJSON(url,ms=12000){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms);try{const r=await fetch(url,{signal:ctl.signal,headers:{Accept:"application/json"}});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
+function jsonp(url,ms=15000){return new Promise((res,rej)=>{const cb="cb"+Date.now()+Math.floor(Math.random()*1e4);const s=document.createElement("script");const t=setTimeout(()=>{clean();rej(new Error("timeout"))},ms);function clean(){clearTimeout(t);delete window[cb];s.remove()}window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error("falha"))};s.src=url+(url.includes("?")?"&":"?")+"callback="+cb;document.body.appendChild(s)})}
+
+function mapBrasil(d){return{fonte:"BrasilAPI (base pública CNPJ da Receita Federal)",razao:d.razao_social,fantasia:d.nome_fantasia,situacao:d.descricao_situacao_cadastral,abertura:d.data_inicio_atividade,porte:d.porte,natureza:d.natureza_juridica,
+  principal:{c:d.cnae_fiscal,d:d.cnae_fiscal_descricao},secundarios:(d.cnaes_secundarios||[]).filter(x=>onlyCnae(x.codigo).replace(/0/g,"")).map(x=>({c:x.codigo,d:x.descricao})),
+  end:{log:[d.descricao_tipo_de_logradouro,d.logradouro].filter(Boolean).join(" "),num:d.numero,comp:d.complemento,bairro:d.bairro,mun:d.municipio,uf:d.uf,cep:d.cep}}}
+function mapWs(d){const e=Object.assign({},d,d.estabelecimento||{});const id=a=>a&&(a.id||a.subclasse);return{fonte:"CNPJ.ws (base pública CNPJ da Receita Federal)",razao:d.razao_social,fantasia:e.nome_fantasia,situacao:e.situacao_cadastral,abertura:e.data_inicio_atividade,porte:d.porte?.descricao,natureza:d.natureza_juridica?.descricao,
+  principal:{c:id(e.atividade_principal),d:e.atividade_principal?.descricao},secundarios:(e.atividades_secundarias||d.atividades_secundarias||[]).map(x=>({c:id(x),d:x.descricao})),
+  end:{log:[e.tipo_logradouro,e.logradouro].filter(Boolean).join(" "),num:e.numero,comp:e.complemento,bairro:e.bairro,mun:e.cidade?.nome,uf:e.estado?.sigla,cep:e.cep}}}
+function mapRws(d){return{fonte:"ReceitaWS (base pública CNPJ da Receita Federal)",razao:d.nome,fantasia:d.fantasia,situacao:d.situacao,abertura:d.abertura,porte:d.porte,natureza:d.natureza_juridica,
+  principal:{c:d.atividade_principal?.[0]?.code,d:d.atividade_principal?.[0]?.text},secundarios:(d.atividades_secundarias||[]).filter(x=>onlyCnae(x.code).replace(/0/g,"")).map(x=>({c:x.code,d:x.text})),
+  end:{log:d.logradouro,num:d.numero,comp:d.complemento,bairro:d.bairro,mun:d.municipio,uf:d.uf,cep:d.cep}}}
+async function fetchCNPJ(c){
+  const errs=[];
+  const ok=r=>{if(!r||onlyCnae(r.principal?.c).length!==7)throw new Error("resposta sem CNAE");return r};
+  const why=e=>e.name==="AbortError"?"tempo esgotado":(e instanceof TypeError)?"bloqueado ou sem conexão":e.message;
+  const tries=[["BrasilAPI",async()=>mapBrasil(await getJSON("https://brasilapi.com.br/api/cnpj/v1/"+c))],
+    ["CNPJ.ws",async()=>mapWs(await getJSON("https://publica.cnpj.ws/cnpj/"+c))],
+    ["ReceitaWS",async()=>{const d=await jsonp("https://receitaws.com.br/v1/cnpj/"+c);if(d.status==="ERROR")throw new Error(d.message);return mapRws(d)}]];
+  for(const[nome,fn]of tries){status("Consultando cartão CNPJ ("+nome+")…");try{return ok(await fn())}catch(e){errs.push(nome+": "+why(e))}}
+  const err=new Error(errs.join(" · "));err.blocked=errs.every(s=>/bloqueado|falha/.test(s));throw err;
+}
+
+async function geocode(end){
+  const cep=String(end.cep||"").replace(/\D/g,"");const out=(lat,lon,metodo,precisao)=>({lat:+lat,lon:+lon,metodo,precisao});
+  const nomi=async q=>{const d=await getJSON("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&"+q);return d[0]};
+  if(cep.length===8){
+    try{const d=await getJSON("https://cep.awesomeapi.com.br/json/"+cep);if(d.lat&&d.lng)return out(d.lat,d.lng,"AwesomeAPI (CEP)",d.address_type?"centro do logradouro/CEP":"centro do CEP")}catch(e){}
+    try{const d=await getJSON("https://brasilapi.com.br/api/cep/v2/"+cep);const k=d.location?.coordinates;if(k&&k.latitude)return out(k.latitude,k.longitude,"BrasilAPI CEP v2","centro do CEP")}catch(e){}
+  }
+  const city=end.mun||"",uf=end.uf||"";
+  try{if(end.log){const r=await nomi("street="+encodeURIComponent(((end.num&&/^\d+$/.test(end.num))?end.num+" ":"")+end.log)+"&city="+encodeURIComponent(city)+"&state="+encodeURIComponent(uf));if(r)return out(r.lat,r.lon,"OpenStreetMap/Nominatim (endereço)","logradouro")}}catch(e){}
+  try{if(cep.length===8){const r=await nomi("postalcode="+cep.slice(0,5)+"-"+cep.slice(5));if(r)return out(r.lat,r.lon,"OpenStreetMap/Nominatim (CEP)","CEP")}}catch(e){}
+  try{if(end.bairro){const r=await nomi("q="+encodeURIComponent(end.bairro+", "+city+", "+uf));if(r)return out(r.lat,r.lon,"OpenStreetMap/Nominatim (bairro)","bairro")}}catch(e){}
+  try{if(city){const r=await nomi("q="+encodeURIComponent(city+", "+uf));if(r)return out(r.lat,r.lon,"OpenStreetMap/Nominatim (município)","município")}}catch(e){}
+  return null
+}
+function dms(v,pos,neg){const s=v<0?neg:pos;v=Math.abs(v);const d=Math.floor(v),mf=(v-d)*60,m=Math.floor(mf),se=((mf-m)*60).toFixed(1);return`${d}°${String(m).padStart(2,"0")}′${se.padStart(4,"0")}″ ${s}`}
+function utm(lat,lon){const a=6378137,f=1/298.257222101,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2);const zone=Math.floor((lon+180)/6)+1;const l0=((zone-1)*6-180+3)*Math.PI/180;const p=lat*Math.PI/180,l=lon*Math.PI/180;
+  const N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,A=Math.cos(p)*(l-l0);
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+  const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+5e5;let Nn=k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));if(lat<0)Nn+=1e7;
+  return`${zone}${lat<0?"S":"N"} · E ${E.toFixed(0)} · N ${Nn.toFixed(0)} (SIRGAS 2000)`}
+
+function renderGeo(g,end){
+  $("map").parentElement.style.display=g?"":"none";
+  if(!g){$("geo").innerHTML='<p class="small">Não foi possível geocodificar o CEP/endereço.</p>';return}
+  const lat=g.lat.toFixed(6),lon=g.lon.toFixed(6);
+  $("geo").innerHTML=`<div class="coord">${lat}, ${lon}</div><p class="small" style="margin:.3em 0 0">${esc(dms(g.lat,"N","S"))} · ${esc(dms(g.lon,"L","O"))}<br>UTM ${esc(utm(g.lat,g.lon))}<br>Precisão: ${esc(g.precisao)} · Fonte: ${esc(g.metodo)}</p>
+  <div class="links"><a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener">Google Maps</a><a href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}" target="_blank" rel="noopener">OpenStreetMap</a><a href="https://onda.ibram.df.gov.br/" target="_blank" rel="noopener">Geoportal IBRAM (ONDA)</a><button type="button" id="cpc">Copiar coordenada</button></div>`;
+  $("cpc").onclick=()=>copy(`${lat}, ${lon}`,"Coordenada copiada.");
+  if(window.L){if(!map){map=L.map("map",{scrollWheelZoom:false});L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map)}
+    const z={logradouro:17,"centro do logradouro/CEP":17,"centro do CEP":16,CEP:16,bairro:14,"município":11}[g.precisao]||15;
+    map.setView([g.lat,g.lon],z);if(marker)marker.remove();marker=L.marker([g.lat,g.lon]).addTo(map).bindPopup(esc([end.log,end.num,end.bairro,end.mun].filter(Boolean).join(", ")));setTimeout(()=>map.invalidateSize(),50)}
+  else $("map").innerHTML='<p class="small" style="padding:16px">Mapa indisponível (sem acesso ao Leaflet).</p>';
+}
+
+function tag(level,t){return`<span class="tag t-${level}">${esc(t)}</span>`}
+function renderRows(list){
+  $("tbl").tBodies[0].innerHTML=list.map((x,i)=>{const a=x.a;
+    const dl=a.dla.map(d=>`<li>DLA item ${d[0]} – ${esc(d[1])} <b>(${esc(d[2])})</b></li>`).join("")+a.lac.map(l=>`<li>LAC – ${esc(l[0])}</li>`).join("")+(a.lau?`<li>LAU – Anexo I (${esc(a.lau)})</li>`:"");
+    const ctf=a.ctf.codes.length?a.ctf.codes.map(k=>`<div><b>${esc(k)}</b> ${esc(CTFD[k]||"")}</div>`).join(""):'<span class="small">Sem correspondência</span>';
+    return`<tr class="${i===0&&x.principal?"princ":""}"><td><span class="code">${esc(a.fmt)}</span>${x.principal?" "+tag("info","principal"):""}<div class="small">${esc(x.d||"")}</div></td>
+    <td>${tag(a.level,a.label)}<div class="small">${esc(a.detail)}</div>${dl?`<ul class="rules small">${dl}</ul>`:""}</td>
+    <td class="small">${a.c237.length?esc(a.c237.join("; ")):"Não listada no Anexo 1"}</td>
+    <td class="ctf">${ctf}${a.ctf.notes.length?`<div class="small">Obs.: ${esc(a.ctf.notes.join("; "))}</div>`:""}</td></tr>`}).join("")
+}
+function renderVerdict(list,emp){
+  const ls=list.map(x=>x.a.level);const anyBad=ls.includes("bad"),anyWarn=ls.includes("warn");const ctf=[...new Set(list.flatMap(x=>x.a.ctf.codes))];
+  const cls=anyBad?"v-bad":anyWarn?"v-warn":"v-ok";
+  const head=anyBad?"Necessita de licenciamento ambiental":anyWarn?"Pode necessitar de licenciamento, conforme o porte":"Em princípio, dispensada de licenciamento ambiental";
+  const lic=[...new Set(list.filter(x=>x.a.level==="bad").map(x=>x.a.label))];
+  let sub=lic.length?"Instrumento(s) indicado(s): "+lic.join(" · "):anyWarn?"Verifique a área útil/produção das atividades marcadas como “depende do porte”.":"Nenhuma atividade exige licença pelas normas consultadas.";
+  sub+=ctf.length?` · CTF/APP: possível inscrição (${ctf.join(", ")})`:" · CTF/APP: nenhuma correspondência direta";
+  const uf=emp?.end?.uf;const fora=uf&&uf!=="DF"?`<div style="margin-top:8px">Atenção: a empresa está em ${esc(uf)}. As resoluções do CONAM/DF não se aplicam fora do Distrito Federal — use as normas do órgão ambiental de ${esc(uf)}.</div>`:"";
+  const v=$("verdict");v.className="verdict "+cls;v.innerHTML=`<b>${esc(head)}</b><div style="margin-top:6px">${esc(sub)}</div>${fora}`;
+}
+function renderEmp(e){
+  const end=e.end||{};const endTxt=[end.log,end.num,end.comp,end.bairro,end.mun&&end.uf?end.mun+"/"+end.uf:end.mun].filter(Boolean).join(", ");
+  const rows=[["CNPJ",e.cnpjFmt],["Razão social",e.razao],["Nome fantasia",e.fantasia],["Situação",e.situacao],["Abertura",e.abertura],["Porte",e.porte],["Natureza jurídica",e.natureza],["Endereço",endTxt],["CEP",end.cep]].filter(r=>r[1]);
+  $("emp").innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+  $("src").textContent=e.fonte?"Fonte: "+e.fonte+". O site da Receita (Comprovante de Inscrição) usa captcha e não permite consulta automática; as APIs replicam os dados abertos oficiais.":"";
+  if(e.situacao&&!/ATIVA/i.test(e.situacao))status("Atenção: situação cadastral "+e.situacao+".");
+}
+async function run(emp){
+  const list=[];if(emp.principal?.c)list.push({c:emp.principal.c,d:emp.principal.d,principal:true});for(const s of emp.secundarios||[])list.push({c:s.c,d:s.d});
+  list.forEach(x=>x.a=analyze(x.c));
+  $("placeholder").style.display="none";$("out").style.display="block";
+  renderEmp(emp);renderRows(list);renderVerdict(list,emp);last={emp,list};
+  $("geo").innerHTML='<p class="small">Localizando o CEP…</p>';
+  const g=emp.end&&(emp.end.cep||emp.end.mun)?await geocode(emp.end):null;last.geo=g;renderGeo(g,emp.end||{});
+}
+$("f").addEventListener("submit",async ev=>{ev.preventDefault();const c=validaCNPJ($("cnpj").value);
+  if(!c){status("CNPJ inválido: confira os 14 caracteres e os dígitos verificadores.");return}
+  $("go").disabled=true;status("Consultando cartão CNPJ…");
+  try{const emp=await fetchCNPJ(c);emp.cnpjFmt=maskCNPJ(c);status("");await run(emp)}
+  catch(e){
+    const inFrame=(()=>{try{return window.self!==window.top}catch(_){return true}})();
+    let msg="Não foi possível consultar o CNPJ. Detalhe: "+e.message+". ";
+    if(e.blocked&&inFrame)msg+="Parece que a página está aberta dentro de uma pré-visualização, que bloqueia acesso à internet: baixe o arquivo e abra-o direto no navegador (Chrome, Edge ou Firefox).";
+    else if(e.blocked)msg+="O navegador não conseguiu acessar as APIs (rede corporativa, antivírus, bloqueador de anúncios ou sem internet). Tente outra rede/navegador, ou cole o texto do Cartão CNPJ no campo manual abaixo.";
+    else msg+="Tente novamente em alguns segundos (as APIs gratuitas limitam consultas por minuto) ou use o campo manual abaixo.";
+    status(msg);document.querySelector("details.manual").open=true}
+  finally{$("go").disabled=false}});
+const CNAE_RE=/\b(\d{2}\.\d{2}-\d[-/ ]\d{2}|\d{4}-\d\/\d{2}|\d{7})\b/;
+$("mGo").addEventListener("click",async()=>{const txt=$("mCnaes").value;const lines=txt.split(/\n+/).map(l=>l.trim()).filter(Boolean);
+  const items=[],seen=new Set();
+  for(const l of lines){if(/CEP|CNPJ|TELEFONE|E-?MAIL/i.test(l))continue;const m=l.match(CNAE_RE);if(!m)continue;const c=onlyCnae(m[1]);if(c.length!==7||/^0+$/.test(c)||seen.has(c))continue;seen.add(c);items.push({c,d:l.replace(m[0],"").replace(/^[\s\-–:]+/,"")})}
+  if(!items.length){status("Nenhum CNAE encontrado. Use o formato 20.62-2-00 ou 2062-2/00, um por linha.");return}
+  let cep=$("mCep").value.replace(/\D/g,"");if(cep.length!==8){const m=txt.match(/\b\d{2}\.?\d{3}-\d{3}\b/);cep=m?m[0].replace(/\D/g,""):""}
+  const uf=(txt.match(/\bUF\b[\s:]*([A-Z]{2})\b/)||[])[1]||"";
+  status("");await run({fonte:"",principal:items[0],secundarios:items.slice(1),end:cep?{cep,mun:"",uf}:{},razao:"Análise manual de CNAEs"})});
+function copy(t,msg){navigator.clipboard.writeText(t).then(()=>status(msg),()=>status("Não foi possível copiar."))}
+$("copy").onclick=()=>{if(!last)return;const e=last.emp;let t=`ENQUADRAMENTO AMBIENTAL – ${e.razao||""} ${e.cnpjFmt?"("+e.cnpjFmt+")":""}\n${$("verdict").innerText}\n\n`;
+  for(const x of last.list){const a=x.a;t+=`${a.fmt} ${x.d||""}${x.principal?" [principal]":""}\n  DF: ${a.label} – ${a.detail}\n`;a.dla.forEach(d=>t+=`   · DLA item ${d[0]}: ${d[1]} (${d[2]})\n`);a.lac.forEach(l=>t+=`   · LAC: ${l[0]}\n`);if(a.lau)t+=`   · LAU: Anexo I (${a.lau})\n`;
+    t+=`  CONAMA 237: ${a.c237.join("; ")||"não listada"}\n  CTF/APP: ${a.ctf.codes.map(k=>k+" "+(CTFD[k]||"")).join("; ")||"sem correspondência"}${a.ctf.notes.length?" ("+a.ctf.notes.join("; ")+")":""}\n\n`}
+  if(last.geo)t+=`Coordenada aproximada: ${last.geo.lat.toFixed(6)}, ${last.geo.lon.toFixed(6)} (precisão: ${last.geo.precisao}; fonte: ${last.geo.metodo})\n`;
+  t+="\nTriagem automática – o enquadramento final cabe ao Brasília Ambiental (IBRAM).";copy(t,"Relatório copiado.")};
+$("print").onclick=()=>{try{window.print()}catch(e){status("Impressão indisponível neste ambiente.")}};
+}
+</script>
+</body>
+</html>
